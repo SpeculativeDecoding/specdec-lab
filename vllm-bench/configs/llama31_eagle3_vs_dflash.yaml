@@ -1,0 +1,31 @@
+# Experiment E1 (PLAN.md): matched-k sweep at batch 1, all six benchmarks, greedy decoding.
+# At equal k both methods verify k + 1 tokens per step, so any difference comes from how the
+# drafts are produced: EAGLE-3 = k sequential draft passes, DFlash = one parallel block pass.
+# DFlash's Llama drafter was trained with block size 10, so k <= 9.
+# 12 servers x 6 benches x 80 questions: roughly 5-6 GPU-hours on one H200.
+server:
+  model: meta-llama/Llama-3.1-8B-Instruct
+  dtype: bfloat16
+  attention_backend: FLASH_ATTN
+  max_num_seqs: 32
+  max_num_batched_tokens: 32768
+  max_model_len: 8192
+  gpu_memory_utilization: 0.85
+  enable_prefix_caching: false
+  per_request_metrics: detailed
+  timing: true
+  port: 8000
+methods:
+  - {method: ar}
+  - {method: eagle3, ks: [1, 2, 3, 4, 5, 7, 9]}
+  - {method: dflash, ks: [3, 5, 7, 9]}
+run:
+  benches: [mt_bench, humaneval, gsm8k, alpaca, sum, qa]
+  batch_sizes: [1]
+  temperatures: [0.0]
+  subset: all
+  limit: 0
+  max_turns: 0            # all turns (MT-Bench has 2)
+  max_new_tokens: 1024
+  warmup_questions: 4
+  repeats: 1

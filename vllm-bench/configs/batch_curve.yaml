@@ -1,0 +1,31 @@
+# Experiment E2 (PLAN.md): how the gain changes with load. Each method at a short and a long draft,
+# batch 1 -> 32. Verification cost grows with batch x (k + 1) tokens, so long drafts should lose
+# ground at high batch; the paper (Table 5, SGLang, B200) shows DFlash 2.4-2.8x at concurrency 1
+# falling to 1.4-1.8x at 32, and EAGLE-3 (10 tokens) 1.5-2.0x falling to 0.9-1.2x.
+# Set ks to E1's best k per method before submitting.
+server:
+  model: meta-llama/Llama-3.1-8B-Instruct
+  dtype: bfloat16
+  attention_backend: FLASH_ATTN
+  max_num_seqs: 32
+  max_num_batched_tokens: 32768
+  max_model_len: 8192
+  gpu_memory_utilization: 0.85
+  enable_prefix_caching: false
+  per_request_metrics: detailed
+  timing: true
+  port: 8000
+methods:
+  - {method: ar}
+  - {method: eagle3, ks: [3, 5]}
+  - {method: dflash, ks: [5, 9]}
+run:
+  benches: [humaneval, gsm8k, mt_bench, alpaca]
+  batch_sizes: [1, 2, 4, 8, 16, 32]
+  temperatures: [0.0]
+  subset: all
+  max_turns: 0
+  max_new_tokens: 1024
+  repeat_prompts_for_batch: {16: 2, 32: 2}   # enough conversations to keep 16/32 slots full
+  warmup_questions: 4
+  repeats: 1

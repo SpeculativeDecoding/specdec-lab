@@ -1,0 +1,28 @@
+# Experiments E3 + E4 (PLAN.md): run-to-run variance (3 repeats) and sampling (T = 1) for the
+# best k of each method, on one code and one chat benchmark. Set ks to E1's best k first.
+# Also used for E0's overhead check: copy it with server.timing: false and compare throughput.
+server:
+  model: meta-llama/Llama-3.1-8B-Instruct
+  dtype: bfloat16
+  attention_backend: FLASH_ATTN
+  max_num_seqs: 32
+  max_num_batched_tokens: 32768
+  max_model_len: 8192
+  gpu_memory_utilization: 0.85
+  enable_prefix_caching: false
+  per_request_metrics: detailed
+  timing: true
+  port: 8000
+methods:
+  - {method: ar}
+  - {method: eagle3, k: 5}
+  - {method: dflash, k: 9}
+run:
+  benches: [humaneval, mt_bench]
+  batch_sizes: [1, 8]
+  temperatures: [0.0, 1.0]
+  subset: all
+  max_turns: 0
+  max_new_tokens: 1024
+  warmup_questions: 4
+  repeats: 3
