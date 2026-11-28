@@ -69,6 +69,9 @@ def main():
     p.add_argument("--template-label", default="", help="short name for the template in file names")
     p.add_argument("--save-trees", type=int, default=0,
                    help="save the first N draft trees of every turn (parents, depths) for plotting")
+    p.add_argument("--step-log", action="store_true",
+                   help="record every verification step: accepted length, length of the accepted "
+                        "path, and children offered where it stopped (step_log in each row)")
     p.add_argument("--adaptive-fill", action="store_true",
                    help="with --adaptive-max-depth: fill the budget left at the cap from built layers")
     p.add_argument("--temperature", type=float, default=0.0)
@@ -127,7 +130,7 @@ def main():
         spec_name, spec_meta = tree.name, {"tree": tree.to_dict()}
     model = load_eagle_model(tree, args.base_model, args.ea_model,
                              use_eagle3=not args.eagle1, dtype=args.dtype, adaptive=adaptive,
-                             save_trees=args.save_trees)
+                             save_trees=args.save_trees, step_log=args.step_log)
     runner = EagleRunner(model, max_new_tokens=args.max_new_tokens,
                          max_length=args.max_length, temperature=args.temperature)
 
@@ -144,7 +147,7 @@ def main():
                     "base_model": args.base_model, "ea_model": args.ea_model,
                     "use_eagle3": not args.eagle1, "temperature": args.temperature,
                     "max_new_tokens": args.max_new_tokens, "max_length": args.max_length,
-                    "dtype": args.dtype, "batch_size": 1,
+                    "dtype": args.dtype, "batch_size": 1, "step_log": bool(args.step_log),
                     "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
                     "torch": torch.__version__, "transformers": transformers.__version__,
                     "python": platform.python_version(),
