@@ -34,11 +34,12 @@ DEFAULT_EAGLE3 = "yuhuili/EAGLE3-LLaMA3.1-Instruct-8B"
 def load_eagle_model(tree: Optional[TreeConfig], base_model_path: str = DEFAULT_BASE,
                      ea_model_path: str = DEFAULT_EAGLE3, use_eagle3: bool = True,
                      dtype: str = "float16", adaptive: Optional[AdaptiveConfig] = None,
-                     instrument: bool = True, save_trees: int = 0):
+                     instrument: bool = True, save_trees: int = 0, step_log: bool = False):
     """Load target + draft exactly as the official llama3 eval script does.
 
     tree:  static EAGLE tree (steps/topk/budget). Ignored when `adaptive` is given.
     save_trees: keep the first `save_trees` draft trees of every turn (parents and depths).
+    step_log: record every verification step's accepted length and why it stopped (step_record).
     adaptive: an AdaptiveConfig (TALON) or a TemplateConfig (fixed widths per depth) that builds
            every draft tree (EAGLE-3 drafters only). The model is
            loaded with total_token = adaptive.budget so EAGLE's length guard matches.
@@ -81,6 +82,8 @@ def load_eagle_model(tree: Optional[TreeConfig], base_model_path: str = DEFAULT_
     if instrument:
         instrument_drafting(model, static_depth=None if adaptive else tree.eagle_depth,
                             save_trees=save_trees)
+    if step_log:
+        instrument_steps(model)
     return model
 
 
@@ -98,6 +101,76 @@ def tree_parents(mask, pos):
     return parents, pos
 
 
+def tree_shape(parents, depths):
+    """[depth, widest layer, most nodes expanded in one layer, most children of one node]
+    of a draft tree given as parent indices (root = -1) and depths (root = 0)."""
+    width, children = {}, {}
+    for i, d in enumerate(depths):
+        if d:
+            width[d] = width.get(d, 0) + 1
+            children[parents[i]] = children.get(parents[i], 0) + 1
+    expanded = {}
+    for j in children:
+        expanded[depths[j]] = expanded.get(depths[j], 0) + 1
+    return [max(depths), max(width.values(), default=0), max(expanded.values(), default=0),
+            max(children.values(), default=0)]
+
+
+def step_record(candidates, best, accept) -> List[int]:
+    """One verification step, from EAGLE's evaluate_posterior arguments and result.
+
+    candidates: every root-to-leaf path of the draft tree as token ids, root first, padded with -1.
+    best, accept: the path the target followed furthest and how many of its drafts were accepted.
+    Returns [accepted drafts, drafts on that path, children offered where it stopped]:
+      accepted == drafts on the path   the accepted path ran to a leaf, so the tree was too
+                                       shallow there (children offered = 0)
+      otherwise                        the target's next token was not among the node's children,
+                                       of which the tree held `children offered`
+    The step emits accepted + 1 tokens: the root, then the accepted drafts.
+    """
+    c = candidates.tolist() if hasattr(candidates, "tolist") else candidates
+    best = int(best)
+    a = int(accept)
+    path = c[best]
+    n = sum(1 for t in path[1:] if t != -1)
+    if a >= n:
+        return [a, n, 0]
+    head = path[:a + 1]
+    kids = {row[a + 1] for row in c if row[:a + 1] == head and row[a + 1] != -1}
+    return [a, n, len(kids)]
+
+
+def instrument_steps(model, module=None):
+    """Record step_record for every verification step in model._step_log.
+
+    EAGLE's eagenerate calls the module-level evaluate_posterior(logits, candidates,
+    logits_processor) -> (best_candidate, accept_length, sample_p) once per step
+    (eagle/model/ea_model.py, imported from utils.py); this wraps that name. A failure while
+    recording never interrupts generation: it is kept in model._step_log_error instead.
+    """
+    import sys
+    module = module or sys.modules.get(type(model).__module__)
+    inner = getattr(module, "evaluate_posterior", None)
+    if inner is None:
+        raise RuntimeError("step log: evaluate_posterior not found in the EAGLE model module")
+    log: List[List[int]] = []
+    model._step_log = log
+    model._step_log_error = None
+    inner = getattr(inner, "_specdec_inner", inner)     # never wrap twice
+
+    def wrapped(logits, candidates, *args, **kwargs):
+        out = inner(logits, candidates, *args, **kwargs)
+        try:
+            log.append(step_record(candidates, out[0], out[1]))
+        except Exception as e:
+            model._step_log_error = repr(e)
+        return out
+
+    wrapped._specdec_inner = inner
+    module.evaluate_posterior = wrapped
+    return log
+
+
 def instrument_drafting(model, static_depth: Optional[int], save_trees: int = 0):
     """Count draft forward passes and record realized tree depth per topK_genrate call.
 
@@ -107,7 +180,8 @@ def instrument_drafting(model, static_depth: Optional[int], save_trees: int = 0)
     """
     layer = model.ea_layer
     inner = layer.topK_genrate
-    stats = {"calls": 0, "forwards": 0, "depth_sum": 0, "nodes_sum": 0, "layer_nodes": [], "trees": []}
+    stats = {"calls": 0, "forwards": 0, "depth_sum": 0, "nodes_sum": 0, "layer_nodes": [], "trees": [],
+             "shapes": []}
     model._draft_stats = stats
 
     def wrapped(*args, **kwargs):
@@ -118,6 +192,8 @@ def instrument_drafting(model, static_depth: Optional[int], save_trees: int = 0)
             stats["forwards"] += adaptive.last["forwards"]
             stats["depth_sum"] += adaptive.last["depth"]
             stats["nodes_sum"] += adaptive.last["nodes"]
+            if "parents" in adaptive.last:
+                stats["shapes"].append(tree_shape(adaptive.last["parents"], adaptive.last["depths"]))
         else:
             stats["forwards"] += 1 + static_depth
             stats["depth_sum"] += int(out[3].max())          # tree_position_ids
@@ -189,6 +265,9 @@ class EagleRunner:
         if stats is not None:
             for k in stats:
                 stats[k] = [] if isinstance(stats[k], list) else 0
+        step_log = getattr(self.model, "_step_log", None)
+        if step_log is not None:
+            step_log.clear()
         x = self.to_device(input_ids)
         self.sync()
         t0 = time.perf_counter()
@@ -229,6 +308,18 @@ class EagleRunner:
             rec["mean_layer_nodes"] = [n / stats["calls"] for n in stats["layer_nodes"]]
             if stats["trees"]:
                 rec["sample_trees"] = list(stats["trees"])
+            if stats["shapes"]:
+                # every adaptive tree: [depth, widest layer, most nodes expanded in one layer,
+                # most children of one node]
+                rec["tree_shapes"] = list(stats["shapes"])
+        if step_log is not None and mode == "spec":
+            # one entry per verification step: [accepted drafts, drafts on the accepted path,
+            # children offered where it stopped (0 = the path ran to a leaf)]; see step_record
+            rec["step_log"] = [list(s) for s in step_log]
+            rec["output_pieces"] = [self.tok.decode([t], spaces_between_special_tokens=False)
+                                    for t in kept]        # text of each token, for display
+            if getattr(self.model, "_step_log_error", None):
+                rec["step_log_error"] = self.model._step_log_error
         return rec
 
     def run_question(self, q: Dict, mode: str, seed: int = 0) -> List[Dict]:
