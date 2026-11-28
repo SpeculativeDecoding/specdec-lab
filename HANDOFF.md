@@ -278,37 +278,37 @@ first runs capped TALON at D, one layer short; the corrected v2 runs cap at 9 an
   `step_log_error` in the row and generation continues.
 - The drafter's rank of the missed token is not logged (the hook sees only the finished tree).
 
-**First step-log run, QA** (`results/step_log_qa_h200/`, job 12681497, H200):
-- **The hook works.** All 80 rows of all four configurations have a `step_log`, with no
+**Step-log runs, all six workloads** (`results/step_log_<bench>_h200/`, jobs 12681497 and
+12681513–12681517, H200; write-up in `results/README.md`, "Per step"):
+- **The hook works.** Every row of all four configurations has a `step_log`, with no
   `step_log_error`; accepted lengths plus one per step add up to `new_tokens` in every row.
-- **Logging costs nothing measurable:** 8 × 10 ran at 153.7 tok/s against 148.7–156.1 unlogged, and
-  τ is identical (5.583).
-- **Consecutive steps are independent:** lag-1 correlation of accepted length is 0.03–0.05 for
-  every configuration, and 66–81% of its variance is inside a response. A tree chosen from recent
-  history has nothing to work with on QA.
-- **Mild drift across a response:** 8 × 10 accepts 4.4 drafts per step in the first fifth and 4.7
-  in the last.
-- **Why steps stop (8 × 10):** 43% end at a leaf of the tree (16% at the full depth of 9); the
-  rest miss with a median of 3 children offered. For 5 × 16, 41% of steps accept the full 6.
-- **About 10% of steps accept nothing, whatever the shape** (root width 10 or 16), which points at
-  the drafter, not the tree.
-- Outputs: `results/figures/within_response_accepted_qa.csv` and `results/figures/steps_qa.html`
-  (responses shaded by accepted length).
+- **Logging costs nothing measurable:** on QA 8 × 10 ran at 153.7 tok/s against 148.7–156.1
+  unlogged, with identical τ.
+- **Consecutive steps are independent:** lag-1 correlation of accepted length is −0.06 to +0.14
+  for every workload and configuration. Pooled, 83–88% of its variance is inside a response,
+  9–14% between questions and 3–4% between workloads.
+- **Little drift across a response.** Only HumanEval moves (8 × 10: 6.9 accepted drafts per step in
+  the first fifth, 5.5 in the middle, 6.2 in the last).
+- **Why steps stop (8 × 10):** 40–56% end at a leaf of the tree; the rest miss with 3–5 children
+  offered. 5 × 16: 53–74% leaf stops; 12 × 10: 35–47%.
+- **Steps that accept nothing** follow the workload, not the shape: 2–4% (Alpaca, GSM8K) to 9–10%
+  (QA).
+- Outputs: `results/figures/within_response_accepted.csv`, `results/figures/steps_qa.html` and
+  `steps_humaneval.html` (responses shaded by accepted length).
 
-**Running now (submitted 28 Nov 2026), watched by no one after this session:**
-- Step-log jobs for the other workloads, same suite: 12681513 (HumanEval), 12681514 (GSM8K),
-  12681515 (MT-Bench), 12681516 (Alpaca), 12681517 (Sum); `RUN=step_log_<bench>_h200`.
-- **dflash smoke test:** job 12681512, submitted from a checkout of `origin/dflash` with
+**dflash smoke test (running, submitted 28 Nov 2026):**
+- The first submit (12681512) failed in 11 s: CHTC's H200 nodes run the image with Docker, whose
+  entrypoint is `vllm serve`, so the job script was passed to it as an argument.
+- Fix: `docker_override_entrypoint = true` in `vllm-bench/chtc/job_vllm.sub`. It is in a local
+  checkout only, not yet on the `dflash` branch.
+- Resubmitted as job 12682013 from a checkout of `origin/dflash` with
   `bash chtc/upload_and_submit.sh CONFIG=configs/smoke.yaml RUN=vllm_smoke` in `vllm-bench/`.
-  Its files are under `~/vllm-bench/chtc/` on CHTC. The pinned image `vllm/vllm-openai:v0.34.0`
-  exists. Pass criteria are in `vllm-bench/PLAN.md`, experiment E0.
-
-**To do when they finish:**
-1. Collect each step-log job (section 3), check the rows as above, and run
-   `analyze_within_response.py results/step_log_*_h200 --metric accepted`.
-2. Collect the smoke test (`condor_transfer_data`, results in `~/vllm-bench/chtc/vllm_smoke`). If
-   it passes, submit E1 (`configs/llama31_eagle3_vs_dflash.yaml`); if a timing hook is missing,
-   find the vLLM method name and set `SPECDEC_VLLM_EXTRA_HOOKS`.
+  Its files are under `~/vllm-bench/chtc/` on CHTC. Pass criteria are in `vllm-bench/PLAN.md`,
+  experiment E0.
+- When it finishes: collect it (`condor_transfer_data`, results in
+  `~/vllm-bench/chtc/results/vllm_smoke`). If it passes, submit E1
+  (`configs/llama31_eagle3_vs_dflash.yaml`); if a timing hook is missing, find the vLLM method name
+  and set `SPECDEC_VLLM_EXTRA_HOOKS`.
 
 **Dataset statistics** for the report's Data section: `scripts/dataset_stats.py` writes
 `results/figures/dataset_stats.csv` (prompt and answer lengths per workload). The longest Sum

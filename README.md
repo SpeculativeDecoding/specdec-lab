@@ -58,8 +58,9 @@ EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (ML
    best tree after the fact, an upper bound on any selector, gains 1.5% (HumanEval) to 7.2% (QA)
    over the workload's best single tree.
 6. **Predictability varies mostly within a response, not between workloads.** Of the variance in
-   TALON's per-step tree depth, 76% is inside a response, 17% between questions and 7% between
-   workloads, and consecutive steps are only weakly correlated (0.05–0.24).
+   accepted tokens per step, 85% is inside a response, 12% between questions and 3% between
+   workloads. Consecutive steps are nearly uncorrelated (−0.06 to +0.14), so a tree chosen from
+   recent steps has little to exploit.
 7. **Batch size, not workload, decides the shape.** In SGLang a 60-token tree is 2.67× faster than
    plain decoding at batch 1, 1.45× at batch 8 and 0.58× at batch 32, where a 3-token chain is
    best (1.81×).

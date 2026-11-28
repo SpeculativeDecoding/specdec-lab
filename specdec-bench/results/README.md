@@ -28,6 +28,7 @@ below are each one run of `scripts/run_adaptive_suite.sh` (cell 7 of the Colab n
 | `talon_depthcap_june_a100/` | A100 (June) | Path B: June's run of the TALON depth-cap comparison on GSM8K, HumanEval, QA and Sum |
 | `template_sweep_{humaneval,gsm8k,qa,sum}_h200/` | CHTC H200 | Path B: 24 fixed-shape templates (exact nodes per depth) plus EAGLE-3 8 × 10 and plain decoding (`scripts/run_template_sweep.sh`) |
 | `repeat{2,3}_{humaneval_gsm8k_mt_bench,alpaca_sum_qa}_h200/` | CHTC H200 | Path B: second and third runs of EAGLE-3 8 × 10, TALON, 6 × 10 and 5 × 16 (`scripts/run_repeat.sh`) |
+| `step_log_{humaneval,gsm8k,mt_bench,alpaca,sum,qa}_h200/` | CHTC H200 | Path B: 8 × 10, 5 × 16, 12 × 10 and TALON with one record per verification step (`scripts/run_step_log.sh`) |
 | `diagnose_mismatch_h200/` | CHTC H200 | Every answer that differs from plain decoding, classified (`scripts/run_diagnose.sh`) |
 | `talon_shapes_alpaca_sum_qa_h200/`, `talon_shapes_humaneval_gsm8k_mt_bench_a100/` | CHTC H200 / A100-80GB | Path B: TALON with every tree's shape recorded, and `shapes.csv` (section 10). The second job landed on an A100, so use its shapes, not its speeds |
 
@@ -247,6 +248,90 @@ Mean width at each depth (depth 1 onward; `mean_layer_nodes` in the `.jsonl` fil
 - **TALON does reshape by workload, in the predicted direction:** narrow middle layers (5–6 nodes)
   and a deep tail on code; wide middle layers (10–12 nodes) and a short tail on QA and Sum. That
   reshaping does not translate into speed over a per-workload fixed tree.
+
+## Would a finer-grained choice of tree help? (Path B, H200, batch 1)
+
+The headline compares one tree per workload. These analyses ask whether choosing the tree per
+question, per sub-category or per step could do better. They reuse the existing runs, plus one set
+of runs with per-step logging (`--step-log`).
+
+### Per question: an upper bound on any selector
+
+`scripts/analyze_per_question.py` gives every question the fixed tree that was fastest for it, after
+the fact. No real selector can beat this. Speeds use the fitted cost model (time ≈ 23.2 ms ×
+verification steps + 1.32 ms × draft passes, R² > 0.99 on every workload), so that timing noise on
+single questions does not count as gain. Histogram: `figures/per_question_gain.png`; per-question
+values: `figures/per_question.csv`.
+
+| Workload | Shapes tried | Best single tree | Per-question oracle vs best single tree | Questions gaining > 10% |
+| --- | --- | --- | --- | --- |
+| HumanEval | 44 | 8 × 10 | +1.5% | 0% |
+| GSM8K | 44 | 6 × 10 | +3.0% | 6% |
+| MT-Bench | 13 | 8 × 10 | +3.1% | 12% |
+| Sum | 33 | 5 × 16 | +2.0% | 1% |
+| QA | 33 | 5 × 16 | +7.2% | 16% |
+
+- **Even a perfect per-question selector gains 1.5–7%.** The spread between questions is real, but
+  the speed curve is flat near its peak, so the wrong tree costs little.
+- **QA has the widest spread:** 16 different trees win at least one question.
+
+### Per sub-category: MT-Bench
+
+MT-Bench has eight categories of ten questions (two turns each). Choosing the best tree per
+category gains 1.2% over the best single tree. Five categories keep 8 × 10; roleplay, humanities
+and writing prefer 6 × 10 (+4.3%, +2.2%, +1.5%).
+
+| Category | τ with 8 × 10 | TALON mean depth | Best fixed tree |
+| --- | --- | --- | --- |
+| coding | 7.51 | 8.8 | 8 × 10 |
+| extraction | 6.90 | 8.8 | 8 × 10 |
+| math | 6.89 | 7.5 | 8 × 10 |
+| stem | 6.55 | 6.5 | 8 × 10 |
+| reasoning | 6.48 | 6.3 | 8 × 10 |
+| writing | 6.14 | 6.5 | 6 × 10 |
+| humanities | 6.05 | 6.1 | 6 × 10 |
+| roleplay | 5.54 | 5.6 | 6 × 10 |
+
+Predictability differs between categories in the expected order (code-like most, roleplay least),
+and TALON's depth follows it, but the best tree barely moves.
+
+### Per step: does predictability change inside a response?
+
+`scripts/analyze_within_response.py` works on one number per verification step: the number of
+accepted draft tokens, from runs with `--step-log` (`step_log_*_h200/`,
+`figures/within_response_accepted.csv`), or the depth of the tree TALON built
+(`figures/within_response_talon_depth.csv`). The table is for EAGLE-3 8 × 10; the other three
+configurations (5 × 16, 12 × 10, TALON) give the same picture.
+
+| Workload | Accepted drafts per step | Variance inside a response | Step-to-step correlation | First → last fifth of the response | Steps ending at a leaf | Steps accepting nothing |
+| --- | --- | --- | --- | --- | --- | --- |
+| HumanEval | 6.07 | 92% | +0.11 | 6.9 → 6.2 | 52% | 7% |
+| GSM8K | 5.42 | 94% | −0.06 | 5.7 → 5.4 | 44% | 4% |
+| MT-Bench | 5.48 | 86% | +0.09 | 5.4 → 5.7 | 52% | 5% |
+| Alpaca | 5.90 | 85% | +0.01 | 6.1 → 5.8 | 56% | 3% |
+| Sum | 4.47 | 96% | −0.01 | 4.4 → 4.5 | 40% | 6% |
+| QA | 4.59 | 74% | +0.03 | 4.4 → 4.7 | 43% | 10% |
+
+- **Most of the variation is inside a response.** Pooled over the six workloads, 85% of the
+  variance in accepted length is within a response, 12% between questions and 3% between workloads
+  (83–88% within for the other three configurations). TALON's per-step depth splits the same way:
+  76% / 17% / 7%.
+- **Consecutive steps are close to independent.** The correlation between one step and the next is
+  between −0.06 and +0.14 for every workload and configuration. A tree chosen from the last few
+  steps has little to exploit, in code as much as in prose.
+- **Little drift across a response.** Only HumanEval moves: 6.9 accepted drafts per step in the
+  first fifth, 5.5 in the middle, 6.2 at the end. Code is most predictable at the start (the
+  signature and docstring are echoed), not after a hard "strategy" phase.
+- **Why steps stop.** With 8 × 10, 40–56% of steps end because the accepted path reached the end of
+  the tree; the others miss with 3–5 children offered on average. With 5 × 16 the leaf share rises
+  to 53–74%, with 12 × 10 it falls to 35–47%: depth trades leaf stops for draft passes, as the cost
+  model says.
+- **The share of steps that accept nothing belongs to the workload, not the tree:** 2–4% on Alpaca
+  and GSM8K, 6–8% on HumanEval and Sum, 9–10% on QA, the same within two points for root width 10
+  and 16.
+
+`figures/steps_qa.html` and `figures/steps_humaneval.html` show twelve responses each, with every
+token shaded by the step that produced it.
 
 ## Earlier Path B findings (A100, H200, L40S)
 
