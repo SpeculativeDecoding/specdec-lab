@@ -1,11 +1,12 @@
 # EAGLE-3 speculative decoding on Llama-3.1-8B-Instruct
 
-Harness for the "Should draft tree shape depend on the workload?" project. Code paths:
+Harness for the "Should draft tree shape depend on the workload?" project. The findings are in
+[results/README.md](results/README.md); this file covers how the measurements are made. Code paths:
 
 | Path | Engine | Batch sizes | Use it for |
 | --- | --- | --- | --- |
 | A | SGLang (pinned tag) | 1, 8, 32 | Every throughput claim; the matched-budget sweep; SGLang auto and adaptive baselines |
-| B | Official EAGLE repo (pinned commit) | 1 | Exact reference runs, AR baseline from the same model object, losslessness checks, later adaptive tree / static templates |
+| B | Official EAGLE repo (pinned commit) | 1 | Tree-shape experiments: EAGLE-3 fixed trees, TALON (adaptive trees), fixed-width templates; plain-decoding baseline from the same model object; losslessness checks |
 
 Target `meta-llama/Llama-3.1-8B-Instruct` (gated: accept the licence on Hugging Face and run `huggingface-cli login`).
 Drafters: `yuhuili/EAGLE3-LLaMA3.1-Instruct-8B` (official, used by Path B) and
@@ -18,8 +19,6 @@ Every model-facing call and CLI flag in this repo was checked against source, an
 - **EAGLE repo** `SafeAILab/EAGLE@cb7e0841` (19 Feb 2026): `EaModel.from_pretrained`, `eagenerate`, `naivegenerate` signatures and return values; tree construction in `cnets.py` and `cnets1.py`; token accounting in `utils.py`; the system prompt (copied verbatim, checked by AST).
 - **SGLang** `v0.5.22` (CUDA 13) and `v0.5.19` (last CUDA 12 release): every server flag the launcher emits, tree semantics in `eagle_utils.py`, the topk=1 rule and Llama auto-defaults in `speculative_hook.py`, `meta_info` fields in `tokenizer_manager.py`, and `step_time_dict`.
 - **transformers**: EAGLE's model code imports `transformers.utils.LossKwargs` (via `modeling_qwen3_kv.py`, loaded even for Llama). It exists in 4.53.3 and is gone in 4.54.0, so the EAGLE environment pins `transformers==4.53.3`. EAGLE's own `requirements.txt` (`>=4.53.1`) would install a version where `import EaModel` fails.
-
-Not verified here: nothing was executed on a GPU, because the workspace that wrote this had no GPU and no package-registry access. The first step on your machine is the smoke test below.
 
 ## Tree parameters: one vocabulary for both engines
 
@@ -45,42 +44,6 @@ export EAGLE_DATA=$PWD/third_party/EAGLE/eagle/data   # the six question files (
 ```
 
 Use separate environments: SGLang v0.5.22 needs torch 2.14.1 and transformers 5.19; the EAGLE repo needs torch 2.6.0 and transformers 4.53.3.
-
-## Running on Google Colab
-
-`notebooks/colab_specdec.ipynb` runs everything on a Colab GPU runtime: upload `specdec-bench.zip` to
-`MyDrive/specdec/`, add `HF_TOKEN` in Colab Secrets, pick an **A100** runtime (40 GB is enough; an L4 handles
-Path B only), and run the cells top to bottom. The SGLang cell picks `v0.5.22` or `v0.5.19` from the driver's CUDA version.
-
-## Checkpoints and saving to disk
-
-**Run checkpoints (automatic).** `EagleRunner.run` appends to `<out>.jsonl.partial`, flushes and fsyncs after every
-question, and renames to `<out>.jsonl` only when the file is complete. Re-running the same command continues an
-interrupted file from the next unfinished question: a question is kept only if all its turns were written, a line cut
-off by a crash is dropped, and a checkpoint written with different settings (`_meta`: model, tree, adaptive tree parameters,
-GPU name, library versions) is discarded so timings are never mixed. `--no-resume` forces a fresh start;
-`--skip-existing` (EAGLE and SGLang scripts) skips finished files. SGLang files are short (one bench x batch size)
-and are rewritten whole.
-
-**Model checkpoints, code and environments** (`scripts/persist.py`), for machines whose local disk is wiped (Colab) —
-any persistent directory works as `--store`:
-
-```bash
-python scripts/persist.py save    --store /content/drive/MyDrive/specdec --what models,code   # + envs (optional)
-python scripts/persist.py restore --store /content/drive/MyDrive/specdec --what envs,models
-python scripts/persist.py status  --store /content/drive/MyDrive/specdec
-```
-
-- `models`: each repo's Hugging Face cache entry as one tar (~17 GB total for Llama-3.1-8B and both EAGLE-3 drafts;
-  Llama's duplicate `original/` checkpoint is excluded). Restore puts it back in the HF cache, so every script keeps
-  using the normal repo ids.
-- `code`: the repo without venvs, `third_party`, results and caches (previous copy kept as `.prev.zip`).
-- `envs`: `.venv-eagle` + `third_party/EAGLE`, `.venv-sglang` + `third_party/sglang`. Restored only into the same path
-  with the same Python version (venvs hard-code both); otherwise the setup scripts reinstall.
-- Every item is written as `.partial` and renamed when complete. Free Google Drive (15 GB) is too small for the models.
-
-A laptop (e.g. Apple-silicon Mac) cannot run the experiments (no CUDA; fp16 Llama-3.1-8B needs 16 GB for weights alone),
-but `python -m unittest discover -s tests` and `scripts/summarize.py` on copied results run fine there.
 
 ## Smoke tests
 

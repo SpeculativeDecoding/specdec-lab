@@ -24,7 +24,8 @@ below are each one run of `scripts/run_adaptive_suite.sh` (cell 7 of the Colab n
 | `width_grid_humaneval_gsm8k_mt_bench_h200/` | CHTC H200 | Path B: 12 × 4, 20 × 2, 20 × 4, 1 × 20, 2 × 20, 4 × 16 |
 | `summary_vs_eagle3.csv` | CHTC H200 | The headline table below (`scripts/compare_vs_eagle3.py`) |
 | `talon_depthcap_v2_{gsm8k,humaneval,qa,sum}_h200/` | CHTC H200 | Path B: TALON capped at EAGLE-3's best depth, with and without filling the budget, and with root width 16 (`scripts/run_talon_depthcap.sh`) |
-| `talon_depthcap_{gsm8k,humaneval,qa,sum}_h200/` | CHTC H200 | First depth-cap runs, cap one layer too short (EAGLE-3 and uncapped-TALON rows still valid) |
+| `depth_sum_qa_humaneval_gsm8k_a100/` | A100 (June) | Path B: June's depth sweep on Sum, QA, HumanEval and GSM8K. τ and depth can be pooled with the H200 runs; speeds cannot |
+| `talon_depthcap_june_a100/` | A100 (June) | Path B: June's run of the TALON depth-cap comparison on GSM8K, HumanEval, QA and Sum |
 | `template_sweep_{humaneval,gsm8k,qa,sum}_h200/` | CHTC H200 | Path B: 24 fixed-shape templates (exact nodes per depth) plus EAGLE-3 8 × 10 and plain decoding (`scripts/run_template_sweep.sh`) |
 | `repeat{2,3}_{humaneval_gsm8k_mt_bench,alpaca_sum_qa}_h200/` | CHTC H200 | Path B: second and third runs of EAGLE-3 8 × 10, TALON, 6 × 10 and 5 × 16 (`scripts/run_repeat.sh`) |
 | `diagnose_mismatch_h200/` | CHTC H200 | Every answer that differs from plain decoding, classified (`scripts/run_diagnose.sh`) |

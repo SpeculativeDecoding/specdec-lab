@@ -31,8 +31,7 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
 
 ## 2. Repo
 
-- **Repo:** https://github.com/SpeculativeDecoding/specdec-lab. Local copy:
-  `/Users/Patron/Documents/CS 769 nlp/specdec-lab`; the code is in `specdec-bench/`.
+- **Repo:** https://github.com/SpeculativeDecoding/specdec-lab; the code is in `specdec-bench/`.
 - **Everything of Nabanita's is on `main`** (merge commit `33bf130`, 28 Nov 2026), and work
   continues directly on `main`. Her earlier feature and results branches were merged and deleted.
 - **Teammate branches, not merged (Hemanjali):**
@@ -81,7 +80,7 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
 
 ## 3. Running on CHTC
 
-- **Login:** `ssh chtc` (`nbag@ap2001.chtc.wisc.edu`). Logging in needs Duo; the connection is
+- **Login:** `ssh chtc` (an alias in the user's SSH config). Logging in needs Duo; the connection is
   then reused for 24 hours. Non-interactive calls use `ssh -o BatchMode=yes chtc …`; when that
   fails with "Permission denied" or a timeout, the user must run `ssh chtc` again (on the UW network
   or VPN).
@@ -164,8 +163,7 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
   - `adaptive_three_bench/` (Colab A100), `chtc_h200/`, `chtc_l40s/`;
   - `depth_grid_*_h200/`, `dxw80_sweep_*_h200/`, `width_grid_humaneval_gsm8k_mt_bench_h200/`;
   - June's `depth_sum_qa_humaneval_gsm8k_a100/`;
-  - `talon_depthcap_v2_*_h200/` (and the first runs `talon_depthcap_*_h200/`, capped one layer
-    short), `template_sweep_*_h200/`, `repeat{2,3}_*_h200/`, `diagnose_mismatch_h200/`,
+  - `talon_depthcap_v2_*_h200/`, June's `talon_depthcap_june_a100/`, `template_sweep_*_h200/`, `repeat{2,3}_*_h200/`, `diagnose_mismatch_h200/`,
     `talon_shapes_*`.
 - **Path A:** `sglang_h200/` (21 shapes × batch 1/8/32), `sglang_talon_bs8_h200/`,
   `sglang_talon_bs8_A100/` (teammate), `sglang_talon_bs1_32_h200/`,
@@ -173,8 +171,8 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
 
 ## 5. Midterm deck
 
-https://claude.ai/artifact/8z82mvuFZSe96wrGKXQooc, 12 slides with speaker notes. It is private: share
-it from the page's Share menu.
+A private Claude artifact in the user's account (ask the user for the link): 12 slides with
+speaker notes.
 
 - **Covered:** the question, related work, setup, progress, Path B results (tree depth, speed,
   budget and μ), Path A batch size, the matched-budget grid, challenges and deviations, next steps.
@@ -204,8 +202,6 @@ first runs capped TALON at D, one layer short; the corrected v2 runs cap at 9 an
 
 **Results folders** (all on `main`):
 - `talon_depthcap_v2_{gsm8k,humaneval,qa,sum}_h200/`: the corrected runs (jobs 12363269–72).
-- `talon_depthcap_{gsm8k,humaneval,qa,sum}_h200/`: the first runs, cap one layer short (jobs
-  12363246–49). Their EAGLE-3 and uncapped-TALON rows are still valid.
 
 **Speed relative to EAGLE-3's best tree (same job):**
 
@@ -296,9 +292,10 @@ with plain decoding, 5 × 16, 12 × 10 and TALON, all with `--step-log`. No moni
 
 ## 8. Open items and ideas
 
+- **Deadline: 7 Dec 2026.** CS 769 needs an 8-page report and a final poster before then.
+  Neither has been started. The root `README.md` is the short academic summary to build both from.
 - **Not done yet:**
   - a `results/README.md` section for the template sweep and for section 7's analyses;
-  - the final report and an updated deck;
   - the EAGLE-1 drafter and PRISM;
   - T > 0 (sampling);
   - other model sizes;

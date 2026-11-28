@@ -13,3 +13,8 @@ ruvector.db
 .swarm/
 # inputs copied in for the CHTC mismatch-diagnosis job
 diag_inputs/
+# job stderr and driver logs copied back with results
+results/**/*.err
+results/**/sweep*.log
+# figures are committed as PNG; the plot scripts also write a PDF copy
+results/figures/*.pdf

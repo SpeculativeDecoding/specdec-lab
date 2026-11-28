@@ -86,5 +86,4 @@ acceptance term and a per-step cost term (step time = SGLang's median decode ste
 - `ar/`, `eagle3_s9_k10_b60_eagle3_ref/`, `talon_s9_k10_b60_mu0.03/`: per-benchmark `.jsonl` (a `_meta` /
   `_summary` header line, then one line per turn) and the server log. `talon_marker.jsonl` shows the hook
   registered in each server process and was called.
-- `sweep.log` (plain decoding), `sweep_gpu0_eagle3.log`, `sweep_gpu1_talon.log`: sweep driver logs.
 - `configs/`: the A100 configs actually used for the EAGLE-3 and TALON-S servers.
