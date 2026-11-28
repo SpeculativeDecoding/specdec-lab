@@ -1,4 +1,4 @@
-# Handoff: specdec-lab (CS 769 project), state as of 25 Oct 2026
+# Handoff: specdec-lab (CS 769 project), state as of 28 Nov 2026
 
 Paste this file into the new Claude session as the first message. It records what has been done,
 where everything is, how to run things, and what is still open.
@@ -33,53 +33,51 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
 
 - **Repo:** https://github.com/SpeculativeDecoding/specdec-lab. Local copy:
   `/Users/Patron/Documents/CS 769 nlp/specdec-lab`; the code is in `specdec-bench/`.
-- **`main`** has everything below except sections 6 and 7, plus one newer teammate commit.
-- **Branch `results/talon-depthcap-h200`:** 4 commits ahead of `main` (section 6); goes to `main`
-  through a PR.
-- **Branch `feat/template-trees`:** built on top of that branch, plus 1 commit `7a729e0` (section 7).
-  This is the local checkout.
+- **Everything of Nabanita's is on `main`** (merge commit `33bf130`, 28 Nov 2026), and work
+  continues directly on `main`. Her earlier feature and results branches were merged and deleted.
+- **Teammate branches, not merged (Hemanjali):**
+  - `dflash`: 2 commits ahead of `main`. Adds `vllm-bench/`, a DFlash vs EAGLE-3 study on vLLM
+    (plan, code, 17 tests). Nothing in it has run on a GPU, and vLLM's EAGLE-3 is a chain, so it has
+    no tree shape. `PLAN.md` and `PLAN-DFLASH.md` there are identical, and `vllm-bench.zip`
+    duplicates the folder.
+  - `test_adaptive_batchsz`: 2 commits from 24 Oct, 47 commits behind `main`.
 - **User preference:** never add a Claude co-author line or "Generated with Claude Code" to commits
   or PRs; only the user appears as author. This is saved in Claude memory as `no-claude-attribution`.
-- **`gh` is not installed.** PRs are opened from the browser, using
-  `https://github.com/SpeculativeDecoding/specdec-lab/pull/new/<branch>`.
-- **Git ignores `results/`**, so results are force-added (`git add -f`). `server.log` files are
-  ignored and must not be committed.
-- **Untracked local file:** `specdec-bench/.DS_Store`; ignore it.
+- **`gh` is not installed.** PRs, when wanted, are opened from the browser.
+- **Results are committed normally.** Git does not ignore `results/`. The root `.gitignore` covers
+  secrets (`.env`), Python caches, virtual environments, `server.log`, `*.partial` checkpoints,
+  Condor logs, archives, model weights and local tool state; `server.log` must never be committed.
 
 **Key code:**
 - `scripts/run_eagle.py`: Path B (official EAGLE repo, batch 1). Options include `--steps`
-  (= depth + 1), `--topk` (width), `--budget`, `--adaptive --mu --root-k --adaptive-max-depth`,
-  `--with-ar` and `--warmup`. The warm-up default is now **1** (it was 3; a run-to-run check showed
-  the difference is under 2%).
-- `specdec/eagle_runner.py`: timing and per-turn records. It now also writes `mean_layer_nodes`, the
-  verified tree's mean width at each depth, with index 0 the root.
-- `scripts/run_adaptive_suite.sh`: TALON vs EAGLE-3 with budget and μ ablations.
-- `scripts/run_depth_grid.sh`: EAGLE-3 8 × 10 + plain decoding, TALON, and depths 1/2/4/6/12/20 at
-  width 10.
-- `scripts/run_width_grid.sh`: 12 × 4, 20 × 2, 20 × 4, 1 × 20, 2 × 20, 4 × 16.
-- `scripts/run_depth_sweep.sh`: depth × width = 80 (1 × 80 … 40 × 2). The 8 × 10 tree runs first,
-  and failed trees are skipped.
-- `scripts/run_talon_depthcap.sh`: TALON with its depth capped at EAGLE-3's best depth, plus root
-  width = EAGLE-3's best width (section 6).
+  (= depth + 1), `--topk` (width), `--budget`, `--adaptive --mu --root-k --adaptive-max-depth
+  --adaptive-fill`, `--template`, `--save-trees N`, `--step-log`, `--with-ar` and `--warmup`
+  (default 1).
+- `specdec/eagle_runner.py`: timing and per-turn records. Each row has `mean_layer_nodes` (mean
+  width at each depth), `tree_shapes` for TALON runs (every tree: depth, widest layer, most nodes
+  expanded in a layer, most children of a node), and with `--step-log` a `step_log` and
+  `output_pieces` (section 7).
+- `specdec/adaptive.py`: TALON (`AdaptiveConfig`) and fixed templates (`TemplateConfig`,
+  `profile_widths`: `down` / `flat` / `up` / `diamond` at a chosen depth).
+- **Suites (one CHTC job per workload):** `run_adaptive_suite.sh`, `run_depth_grid.sh`,
+  `run_width_grid.sh`, `run_depth_sweep.sh` (depth x width = 80), `run_talon_depthcap.sh`,
+  `run_template_sweep.sh`, `run_repeat.sh`, `run_diagnose.sh`, `run_talon_shapes.sh`,
+  `run_step_log.sh`.
 - `scripts/run_sglang_sweep.py`, `specdec/sglang_launcher.py`: Path A (SGLang v0.5.22), with modes
   `ar`, `spec`, `auto`, `adaptive` and `talon`.
-- `specdec/sglang_talon_plugin.py`: TALON-S, our port of TALON's rules into SGLang as an AROUND hook
-  on `eagle_worker_v2.select_top_k_tokens` (CUDA-graph safe; writes `talon_marker.jsonl`).
-- `scripts/summarize.py`: produces `summary.csv` per results folder.
-- `scripts/compare_vs_eagle3.py`: the headline comparison (EAGLE-3 vs TALON vs Ours) relative to
-  EAGLE-3 8 × 10, with a paired bootstrap.
-- `scripts/check_lossless.py`, `scripts/diagnose_mismatch.py`: check that speculative outputs match
-  plain decoding.
-- **Configs:**
-  - `configs/sweep_eagle3_llama31.yaml`: Path A, 21 shapes;
-  - `configs/batch_curve_2_4_16.yaml`;
-  - `configs/talon_vs_eagle3_bs8.yaml` and `configs/talon_vs_eagle3_bs1_32.yaml`.
-- **Tests:** `python -m unittest discover -s tests`. 63 tests pass, 10 are skipped (they need a GPU
-  or the EAGLE repo).
-- **Local Python with torch for the tests:**
-  `/private/tmp/claude-503/-Users-Patron-Documents-CS-769-nlp-specdec-lab/c5c77f36-b410-4d32-91bd-b07ac644d167/scratchpad/hfv/bin/python`.
-  It sits in the old session's scratchpad and may be gone; if so, recreate it with
-  `pip install torch numpy pyyaml requests`.
+- `specdec/sglang_talon_plugin.py`: TALON-S, our port of TALON's rules into SGLang.
+- **Analysis:**
+  - `summarize.py` (`summary.csv` per results folder);
+  - `compare_vs_eagle3.py` (the headline table, with a paired bootstrap);
+  - `check_lossless.py`, `diagnose_mismatch.py`;
+  - `analyze_talon_shapes.py` (how many TALON trees fit SGLang's tree);
+  - `analyze_per_question.py`, `analyze_within_response.py` (section 7);
+  - `plot_trees.py`, `plot_depth_tau_speed.py`, `plot_dxw80.py`, `plot_eagle_widths.py`.
+- **Configs:** `configs/sweep_eagle3_llama31.yaml` (Path A, 21 shapes),
+  `configs/batch_curve_2_4_16.yaml`, `configs/talon_vs_eagle3_bs8.yaml`,
+  `configs/talon_vs_eagle3_bs1_32.yaml`.
+- **Tests:** `python3 -m unittest discover -s tests` from `specdec-bench/`. 82 pass and 10 are
+  skipped (they need a GPU or the EAGLE repo). The system `python3` has numpy and matplotlib.
 
 ## 3. Running on CHTC
 
@@ -99,7 +97,7 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
      `~/specdec-bench/chtc/<RUN>`.
   2. Copy them locally:
      `rsync -a --exclude server.log -e "ssh -o BatchMode=yes" chtc:specdec-bench/chtc/<RUN> results/`.
-  3. Run `summarize.py`, then commit with `git add -f`.
+  3. Run `summarize.py`, then commit the folder.
 - **Problems already solved, already in the scripts:**
   - **No root in the container:** git is installed with conda.
   - **`TEMP` collides with the sampling temperature:** Condor sets `TEMP` to the scratch folder, so
@@ -117,7 +115,7 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
   - Results are returned only when a job exits, so killing a running job loses its work.
   - CHTC A100s have CUDA 12.8 drivers, so Path A (SGLang 0.5.22) needs H200s with CUDA 13.1.
 
-## 4. Results so far (all on `main` under `specdec-bench/results/`; findings in `results/README.md`)
+## 4. Results (all on `main` under `specdec-bench/results/`; findings in `results/README.md`)
 
 **Headline (Path B, H200, batch 1, test split, relative to EAGLE-3 8 × 10;
 `results/summary_vs_eagle3.csv`):**
@@ -146,14 +144,29 @@ the speculative-decoding draft tree (depth × width) depend on the workload or t
     `sglang_bscurve_humaneval_alpaca_h200/`.
 - **TALON-S** (our SGLang port) is 5–8% slower than EAGLE-3 at batch 1, 2, 4, 8, 16 and 32. SGLang
   always runs every draft pass, so TALON can't save work there.
-- **Correctness:** 74–96% of outputs match plain decoding token for token. The mismatches look like
-  fp16 near-ties; `diagnose_mismatch.py` hasn't been run on them.
+- **Correctness:** every answer that differs from plain decoding was diagnosed
+  (`diagnose_mismatch_h200/`). All are fp16 near-ties (logits within 0.25, or a stop token one
+  position earlier) or, on MT-Bench, a second turn inheriting a first-turn difference.
+- **Repeats:** the headline configurations were run three times (`repeat2_*`, `repeat3_*`). τ is
+  identical across runs and speed varies by 2–3%. The QA and Sum gains hold in all three runs
+  (TALON +8% to +10% on QA, +3% to +6% on Sum; 6 × 10 +4% to +6% on both); gains elsewhere are
+  within run-to-run variance. In run 3 on HumanEval, GSM8K and MT-Bench, EAGLE-3 and plain decoding
+  were about 7% slower than in every other run.
+- **Templates** (`template_sweep_{humaneval,gsm8k,qa,sum}_h200/`, 24 exact-width shapes): no
+  template beats EAGLE-3 8 × 10. The best reach 0.95 (HumanEval, flat 8), 0.97 (GSM8K, diamond 8),
+  0.96 (QA, flat 8) and 0.99 (Sum, flat 5); the worst are 0.65–0.76. These numbers are from
+  `summary.csv`; `results/README.md` has no section on them yet.
+- **TALON tree shapes** (`talon_shapes_*`): only 25–32% of TALON's trees fit SGLang's fixed tree,
+  mostly because of width (README section 10).
 
 **Results folders:**
 - **Path B:**
   - `adaptive_three_bench/` (Colab A100), `chtc_h200/`, `chtc_l40s/`;
   - `depth_grid_*_h200/`, `dxw80_sweep_*_h200/`, `width_grid_humaneval_gsm8k_mt_bench_h200/`;
-  - June's `depth_sum_qa_humaneval_gsm8k_a100/`.
+  - June's `depth_sum_qa_humaneval_gsm8k_a100/`;
+  - `talon_depthcap_v2_*_h200/` (and the first runs `talon_depthcap_*_h200/`, capped one layer
+    short), `template_sweep_*_h200/`, `repeat{2,3}_*_h200/`, `diagnose_mismatch_h200/`,
+    `talon_shapes_*`.
 - **Path A:** `sglang_h200/` (21 shapes × batch 1/8/32), `sglang_talon_bs8_h200/`,
   `sglang_talon_bs8_A100/` (teammate), `sglang_talon_bs1_32_h200/`,
   `sglang_bscurve_humaneval_alpaca_h200/`.
@@ -166,18 +179,18 @@ it from the page's Share menu.
 - **Covered:** the question, related work, setup, progress, Path B results (tree depth, speed,
   budget and μ), Path A batch size, the matched-budget grid, challenges and deviations, next steps.
 - **Not yet in the deck:** the headline vs-EAGLE-3 table, the τ tables, the depth × width = 80
-  sweep, the TALON depth-cap results.
+  sweep, the TALON depth-cap results, and everything in sections 4 (repeats, templates) and 7.
 - **Agreed framing:** focus on Path B with EAGLE-3 vs TALON vs Ours. Keep one Path A slide on batch
   size. Next steps: other model sizes.
 
-## 6. Done: TALON depth-cap experiment (H200, Path B), on a PR branch not yet merged
+## 6. Done: TALON depth-cap experiment (H200, Path B)
 
 **Question:** if TALON is held to the depth of EAGLE-3's best fixed tree for each workload, does it
 beat that tree, and what width does it choose at each depth? EAGLE-3's best trees are 8 × 10 for
 GSM8K and HumanEval and 5 × 16 for QA and Sum. The reverse was also run: TALON with root width 16
 and no depth cap.
 
-**Code** (on branch `results/talon-depthcap-h200`):
+**Code:**
 - `scripts/run_talon_depthcap.sh`, one CHTC job per workload.
 - **Recorded widths:** every run now records `mean_layer_nodes`, the verified tree's mean width at
   each depth (index 0 = root).
@@ -185,12 +198,11 @@ and no depth cap.
   tokens go to the best unused candidates of the layers already built. The tree then verifies all
   60 tokens with no extra draft pass.
 - **Run names** include the cap and fill: `_d<cap>`, `_fill`.
-- **Tests:** 66 pass.
 
 **Important detail:** EAGLE-3 "depth D" (`--steps D+1`) builds **D + 1 layers** below the root. The
 first runs capped TALON at D, one layer short; the corrected v2 runs cap at 9 and 6 layers.
 
-**Results folders** (all collected and committed on the branch):
+**Results folders** (all on `main`):
 - `talon_depthcap_v2_{gsm8k,humaneval,qa,sum}_h200/`: the corrected runs (jobs 12363269–72).
 - `talon_depthcap_{gsm8k,humaneval,qa,sum}_h200/`: the first runs, cap one layer short (jobs
   12363246–49). Their EAGLE-3 and uncapped-TALON rows are still valid.
@@ -220,103 +232,89 @@ first runs capped TALON at D, one layer short; the corrected v2 runs cap at 9 an
   tail on code; wide middle layers (10–12) and a short tail on QA and Sum. It doesn't beat a
   per-workload fixed tree.
 - The full width-by-depth table is in `results/README.md` under "TALON held to EAGLE-3's best
-  depth", on the branch.
+  depth".
 
-**Status:**
-- **Branch `results/talon-depthcap-h200`** is pushed and **4 commits ahead of `main`**:
-  `4ec1b78`, `ee9dbb7`, `dfb842a` and `cc2b83e` (code, results, README).
-- **The PR is not opened yet.** Link:
-  https://github.com/SpeculativeDecoding/specdec-lab/pull/new/results/talon-depthcap-h200
-- **A ready-to-paste PR title and description** were drafted in the old session. The title was
-  "TALON depth-cap experiment: TALON held to EAGLE-3's best depth (H200)"; the body is the
-  Question / Code / Results text above.
-- **`main` moved by 1 teammate commit** after the branch was made. Check it and merge
-  `origin/main` into the branch if needed. Never force-push.
-- **No CHTC jobs are running, and no automatic monitoring is set up.**
+## 7. Reviewer feedback and the analyses that answer it (28 Nov 2026)
 
-## 7. In progress: tree-shape templates and tree pictures (branch `feat/template-trees`)
+**Feedback received on the midterm:**
+1. A null result (the best tree is the same across tasks) is fine for the final report; look for
+   an additional story, and visualise drafted sequences.
+2. Would variable trees inside one sequence help, e.g. hard while planning code and easy after?
+3. Split each workload into sub-types (extraction vs multi-hop QA); look at the per-question
+   spread with a histogram, or cluster questions by embedding.
 
-**Why:** in the D × K sweeps, D and K only cap the tree. The verified tree is the global top 59
-nodes, so the same D × K gives different realised shapes per workload. Also, EAGLE's K does two
-jobs (children per node and nodes expanded per layer). To control shape directly at budget 60, we
-built:
+**What the existing data says** (no new GPU runs; scripts and outputs are on `main`):
 
-- **Option 1, fixed templates** (`TemplateConfig` / `TemplateDrafter` in `specdec/adaptive.py`):
-  - exact widths per depth, adding up to 59, with each layer keeping its most likely candidates;
-  - `profile_widths(profile, depth, budget)` gives profiles `down` / `flat` / `up` / `diamond` at
-    a chosen depth. For example, flat5 = 12, 12, 12, 12, 11 and up5 = 4, 8, 12, 16, 19.
-- **Option 3, separate controls:** `--template-branch` (children per expanded node) and
-  `--template-expand` (nodes expanded per layer; 0 = all).
-- **`run_eagle.py` flags:**
-  - `--template "10,8,6,..."`, `--template shape:<profile>:<depth>`, or `geo:<first>:<ratio>`;
-    avoid `geo`, since ratios below 1 make long chains of single nodes;
-  - `--template-label`;
-  - `--save-trees N`: saves the first N trees per turn (parents and depths) in each row's
-    `sample_trees`.
-- **`summarize.py`** names template runs `eagle3_tmpl_<label>_b<branch>_e<expand|all>`.
-- **`scripts/plot_trees.py`:**
-  - `widths <folders> --configs ... --out x.png`: mean width by depth, one panel per workload,
-    plus `x.csv`;
-  - `trees <folder> --bench B --out x.png`: node-link drawings of saved trees.
-  - It uses the dataviz skill's default palette in fixed order: EAGLE-3 8 × 10 blue, TALON orange.
-    The palette validator wasn't run, because node.js isn't installed.
-- **First figure:** `results/figures/widths_eagle_vs_talon_h200.png` (+ `.csv`), from the depth-cap
-  runs.
-  - EAGLE-3 is narrow at depth 1 and widens (code), or peaks at depth 3–4 (QA, Sum).
-  - TALON keeps 10 at depth 1, then narrows into a long tail.
-- **Tests:** 75 pass, 10 skipped (they need a GPU).
+- **Cost model** (`analyze_per_question.py`): wall time = 23.2 ms × verify steps + 1.32 ms × draft
+  passes + prefill fits every (question, shape) pair at batch 1 with R² above 0.99 and a median
+  error of 1–2%. Speed is therefore predictable from step counts, which are deterministic at T = 0.
+- **Per-question upper bound** (idea 3): every question gets its own best fixed shape, chosen
+  after the fact. Gain over the workload's best single shape:
 
-**Running now:** `scripts/run_template_sweep.sh`, one CHTC H200 job per workload. Results go to
-`template_sweep_<bench>_h200/`.
+  | Workload | Shapes | Best single shape | Per-question bound | Questions gaining over 10% |
+  | --- | --- | --- | --- | --- |
+  | HumanEval | 44 | 8 × 10 | +1.5% | 0% |
+  | GSM8K | 44 | 6 × 10 | +3.0% | 6% |
+  | MT-Bench | 13 | 8 × 10 | +3.1% | 12% |
+  | Sum | 33 | 5 × 16 | +2.0% | 1% |
+  | QA | 33 | 5 × 16 | +7.2% | 16% |
 
-| Job | Workload |
-| --- | --- |
-| 12363709 | HumanEval |
-| 12363710 | GSM8K |
-| 12363711 | QA |
-| 12363712 | Sum |
+  No hidden cluster with large gains exists; QA is the only workload with real spread. Outputs:
+  `results/figures/per_question_gain.png` (histograms) and `per_question.csv`.
+- **MT-Bench categories:** TALON's mean depth is 8.8 for coding and extraction, 7.5 for math and
+  5.6 for roleplay, so sub-types do differ. One shape per category still gains only 1.2%.
+- **Within a response** (idea 2; `analyze_within_response.py` on `talon_shapes_*`): 76% of the
+  variance of TALON's per-step depth is inside a response, 17% between questions and 7% between
+  workloads. The inside share includes step-to-step noise. Consecutive steps correlate only
+  0.05–0.24, and depth is flat across the response. On HumanEval it falls from 9.7 in the first
+  fifth to 7.2 in the last, the opposite of the "hard first, easy later" guess. Output:
+  `results/figures/within_response_talon_depth.csv`. Depth is only a proxy for predictability.
 
-- **Runs per workload (33, budget 60, warm-up 1, `--save-trees 3`):**
-  1. EAGLE-3 8 × 10 with plain decoding;
-  2. the depth × width = 80 trees (1 × 80 … 40 × 2), to see realised shapes;
-  3. 16 templates: down / flat / up / diamond × depth 3 / 5 / 8 / 12, every node expanded;
-  4. 8 templates at depth 5 and 8 with only 3 nodes expanded per layer.
-- **Timing:** about 2–3 hours per job.
-- **Failures:** a run that fails is reported ("WARNING: … failed, continuing") and skipped. The
-  template builder had never run on a GPU before this sweep. It reuses TALON's drafting code, which
-  works on GPUs.
-- **No monitoring is set up.**
+**Per-step logging** (`run_eagle.py --step-log`, off by default):
+- Each verification step records `[accepted drafts, drafts on the accepted path, children offered
+  where it stopped]`. Accepted = path length means the tree was too shallow; otherwise the target's
+  token was not among the children.
+- `analyze_within_response.py --metric accepted --html out.html` gives the same statistics on
+  accepted length, the share of steps that stop at a leaf, and responses with tokens shaded by
+  their step's accepted length.
+- The hook wraps EAGLE's `evaluate_posterior`; its signature was written from memory and is
+  tested only against a fake model. A missing function fails at load; a recording failure leaves
+  `step_log_error` in the row and generation continues.
+- The drafter's rank of the missed token is not logged (the hook sees only the finished tree).
 
-**To do when the jobs finish:**
-1. Collect each job: `condor_transfer_data`, copy the results with rsync excluding `server.log`,
-   regenerate `summary.csv`, and commit to `feat/template-trees`.
-2. Make speed tables relative to EAGLE-3 8 × 10, per workload: which profile and depth wins, and
-   whether limited expansion helps.
-3. Plot the realised width profiles of the D × K trees per workload with
-   `plot_trees.py widths --configs eagle3_s*`, and example trees with `plot_trees.py trees`.
-4. **Then option 2 (Sequoia-style):** measure acceptance rates by depth and sibling rank from these
-   runs, and build the expected-acceptance-optimal tree per workload as a template.
-5. Open PRs for `results/talon-depthcap-h200`, then `feat/template-trees`. Use no Claude
-   attribution, and merge `origin/main` first if `main` has moved (never force-push).
+**Running now:** CHTC job **12681497**, submitted 28 Nov 2026:
+`BENCHES=qa RUN=step_log_qa_h200 SUITE=scripts/run_step_log.sh GPU=H200`. It runs EAGLE-3 8 × 10
+with plain decoding, 5 × 16, 12 × 10 and TALON, all with `--step-log`. No monitoring is set up.
+
+**To do when it finishes:**
+1. Collect it (section 3) into `results/step_log_qa_h200/` and check that rows have `step_log`
+   and no `step_log_error`, and that the accepted lengths plus one per step add up to `new_tokens`.
+2. Compare its speeds with the unlogged QA runs to see what the logging costs.
+3. Run `analyze_within_response.py results/step_log_qa_h200 --metric accepted --html
+   results/figures/steps_qa.html`.
+4. If the hook works, submit the other five workloads the same way.
 
 ## 8. Open items and ideas
 
 - **Not done yet:**
-  - three repeats per configuration (the proposal's variance criterion);
+  - a `results/README.md` section for the template sweep and for section 7's analyses;
+  - the final report and an updated deck;
   - the EAGLE-1 drafter and PRISM;
   - T > 0 (sampling);
   - other model sizes;
-  - checking whether Sum prompts exceed 2,048 tokens in Path A;
-  - the deck still needs the depth-cap results (the README has them, on the PR branch).
-- **Optional cleanup offered:** set the default `BENCHES` in `run_depth_sweep.sh` to
-  `humaneval,gsm8k,sum,qa`, and add a `chtc/submit_dxw80_sweep.sh` with the exact submit loop.
-- **Direction ideas discussed (most promising first):**
-  1. a cost model, speed ≈ τ(d, w) ÷ (verification cost(batch) + d × draft cost), that predicts the
-     best shape;
-  2. a bandit shape picker, evaluated offline by replaying our per-question logs (no GPU needed);
-  3. early-stop drafting, to isolate TALON's real advantage;
-  4. load- or batch-size-adaptive trees, e.g. several CUDA graphs in SGLang, or budget split across
-     the requests in a batch;
+  - checking whether Sum prompts exceed 2,048 tokens in Path A.
+- **Framing for the final report:** workload barely changes the best tree at batch 1, even per
+  question; a two-number cost model explains why; batch size is what changes the answer (Path A).
+  The `dflash` study, if it runs, fits as "what happens when depth is free": each EAGLE-3 draft
+  level costs 1.3 ms, and DFlash drafts its whole block in one pass.
+- **Direction ideas (most promising first):**
+  1. extend the cost model to batch size (verification cost grows with batch), so it predicts the
+     best shape under load;
+  2. a per-step upper bound for variable trees, from the step logs (and a drafter-side hook for
+     the rank of the missed token, for a Sequoia-style optimal tree);
+  3. a bandit shape picker, evaluated offline by replaying the per-question logs (the per-question
+     bound above caps what it can gain);
+  4. load- or batch-size-adaptive trees in SGLang;
   5. checks under T > 0, EAGLE-1 or a 70B target.
 - **Literature to check before claiming novelty:** Sequoia, SpecDec++, batch-level draft-token
   selection work (possibly called "TETRIS").

@@ -1,1 +1,53 @@
+# Rules for the whole repository. specdec-bench/.gitignore adds a few project-specific ones.
+
+# Secrets: Hugging Face tokens and CHTC user names live in chtc/.env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Run leftovers. Results are committed, but not these:
+# SGLang / vLLM server logs: large, never read by the analysis
+server.log
+# checkpoint of a run that has not finished
+*.partial
+# Condor log / out / err files
+**/chtc/logs/
+# archives packed for upload to CHTC
+*.tar.gz
+*.zip
+# the EAGLE repo and other checkouts fetched at run time
+third_party/
+wandb/
+
+# Model weights and caches
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+huggingface/
+
+# Editors, OS and local tool state
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.claude/
+.claude-flow/
+.swarm/
+ruvector.db
