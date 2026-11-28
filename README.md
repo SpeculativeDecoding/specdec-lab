@@ -70,4 +70,3 @@ EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (ML
 - [`specdec-bench/results/README.md`](specdec-bench/results/README.md): all results, tables and caveats.
 - [`specdec-bench/results/figures/`](specdec-bench/results/figures): figures.
 - [`specdec-bench/README.md`](specdec-bench/README.md): the measurement harness and how to run it.
-- [`proposal.md`](proposal.md): the project proposal.

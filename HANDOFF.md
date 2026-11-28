@@ -278,22 +278,54 @@ first runs capped TALON at D, one layer short; the corrected v2 runs cap at 9 an
   `step_log_error` in the row and generation continues.
 - The drafter's rank of the missed token is not logged (the hook sees only the finished tree).
 
-**Running now:** CHTC job **12681497**, submitted 28 Nov 2026:
-`BENCHES=qa RUN=step_log_qa_h200 SUITE=scripts/run_step_log.sh GPU=H200`. It runs EAGLE-3 8 × 10
-with plain decoding, 5 × 16, 12 × 10 and TALON, all with `--step-log`. No monitoring is set up.
+**First step-log run, QA** (`results/step_log_qa_h200/`, job 12681497, H200):
+- **The hook works.** All 80 rows of all four configurations have a `step_log`, with no
+  `step_log_error`; accepted lengths plus one per step add up to `new_tokens` in every row.
+- **Logging costs nothing measurable:** 8 × 10 ran at 153.7 tok/s against 148.7–156.1 unlogged, and
+  τ is identical (5.583).
+- **Consecutive steps are independent:** lag-1 correlation of accepted length is 0.03–0.05 for
+  every configuration, and 66–81% of its variance is inside a response. A tree chosen from recent
+  history has nothing to work with on QA.
+- **Mild drift across a response:** 8 × 10 accepts 4.4 drafts per step in the first fifth and 4.7
+  in the last.
+- **Why steps stop (8 × 10):** 43% end at a leaf of the tree (16% at the full depth of 9); the
+  rest miss with a median of 3 children offered. For 5 × 16, 41% of steps accept the full 6.
+- **About 10% of steps accept nothing, whatever the shape** (root width 10 or 16), which points at
+  the drafter, not the tree.
+- Outputs: `results/figures/within_response_accepted_qa.csv` and `results/figures/steps_qa.html`
+  (responses shaded by accepted length).
 
-**To do when it finishes:**
-1. Collect it (section 3) into `results/step_log_qa_h200/` and check that rows have `step_log`
-   and no `step_log_error`, and that the accepted lengths plus one per step add up to `new_tokens`.
-2. Compare its speeds with the unlogged QA runs to see what the logging costs.
-3. Run `analyze_within_response.py results/step_log_qa_h200 --metric accepted --html
-   results/figures/steps_qa.html`.
-4. If the hook works, submit the other five workloads the same way.
+**Running now (submitted 28 Nov 2026), watched by no one after this session:**
+- Step-log jobs for the other workloads, same suite: 12681513 (HumanEval), 12681514 (GSM8K),
+  12681515 (MT-Bench), 12681516 (Alpaca), 12681517 (Sum); `RUN=step_log_<bench>_h200`.
+- **dflash smoke test:** job 12681512, submitted from a checkout of `origin/dflash` with
+  `bash chtc/upload_and_submit.sh CONFIG=configs/smoke.yaml RUN=vllm_smoke` in `vllm-bench/`.
+  Its files are under `~/vllm-bench/chtc/` on CHTC. The pinned image `vllm/vllm-openai:v0.34.0`
+  exists. Pass criteria are in `vllm-bench/PLAN.md`, experiment E0.
+
+**To do when they finish:**
+1. Collect each step-log job (section 3), check the rows as above, and run
+   `analyze_within_response.py results/step_log_*_h200 --metric accepted`.
+2. Collect the smoke test (`condor_transfer_data`, results in `~/vllm-bench/chtc/vllm_smoke`). If
+   it passes, submit E1 (`configs/llama31_eagle3_vs_dflash.yaml`); if a timing hook is missing,
+   find the vLLM method name and set `SPECDEC_VLLM_EXTRA_HOOKS`.
+
+**Dataset statistics** for the report's Data section: `scripts/dataset_stats.py` writes
+`results/figures/dataset_stats.csv` (prompt and answer lengths per workload). The longest Sum
+prompt is 1,557 tokens, so prompt plus answer can pass the 2,048 positions SGLang's drafter
+declares (the open Path A caveat).
 
 ## 8. Open items and ideas
 
-- **Deadline: 7 Dec 2026.** CS 769 needs an 8-page report and a final poster before then.
-  Neither has been started. The root `README.md` is the short academic summary to build both from.
+- **Deadline: 7 Dec 2026.** CS 769 needs an 8-page report and a final poster before then. The
+  report starts once the dflash comparison and the reviewer ideas are addressed. The root
+  `README.md` is the short academic summary to build both from.
+- **Report rubric (25 pts; ACL template, written directly in Overleaf, 8 pages plus appendix):**
+  abstract 2, public code repository 1, research questions 2 (fewer than three), related work 2,
+  data 4 (basic statistics), approach 5, results 8 (progress since the midterm, careful treatment
+  of the midterm feedback, sound claims; negative results are fine with analysis), conclusion 1.
+  Penalties: −1 without a contributions section (including AI use), −1 if the PDF fails
+  aclpubcheck, −5 without an edit-access Overleaf link showing version history.
 - **Not done yet:**
   - a `results/README.md` section for the template sweep and for section 7's analyses;
   - the EAGLE-1 drafter and PRISM;

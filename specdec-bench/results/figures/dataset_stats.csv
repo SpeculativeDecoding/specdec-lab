@@ -1,0 +1,7 @@
+bench,questions,turns,prompt_tokens_mean,prompt_tokens_median,prompt_tokens_max,prompt_tokens_total,answer_tokens_mean,answer_tokens_median,answer_tokens_total,answer_words_total,answers_at_limit
+humaneval,80,80,274.7,259.5,532,21975,356.8,343.0,28545,17252,0
+gsm8k,80,80,192.8,189.5,256,15423,191.9,189.0,15351,10978,0
+mt_bench,80,160,410.3,335.0,1381,65655,395.1,376.5,63213,44443,3
+alpaca,80,80,147.2,147.0,154,11780,221.8,189.0,17742,13647,0
+sum,80,80,853.2,788.5,1557,68260,266.0,259.5,21277,17018,0
+qa,80,80,147.3,147.0,154,11787,187.4,138.5,14993,11600,3
