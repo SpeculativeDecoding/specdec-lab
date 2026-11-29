@@ -1,0 +1,6 @@
+path,config,mode,bench,batch_size,temperature,steps,topk,budget,mu,root_k,n_turns,throughput_tok_s,tau,delta,mean_tree_depth,speedup,speedup_ci_lo,speedup_ci_hi,errors
+eagle_repo,ar,ar,mt_bench,1,0.0,,,,,,160,45.11,,,,,,,0
+eagle_repo,eagle3_adaptive_n60_mu0.03_k10,adaptive,mt_bench,1,0.0,,,60,0.03,10,160,178.84,6.2537,6.9932,6.884,3.9649,3.869,4.0604,0
+eagle_repo,eagle3_s13_k10_b60,spec,mt_bench,1,0.0,13,10,60,,,160,163.42,6.7817,13.2225,10.316,3.6229,3.5017,3.7474,0
+eagle_repo,eagle3_s6_k16_b60,spec,mt_bench,1,0.0,6,16,60,,,160,176.06,5.599,6.0847,5.981,3.9032,3.8293,3.9752,0
+eagle_repo,eagle3_s9_k10_b60,spec,mt_bench,1,0.0,9,10,60,,,160,181.77,6.4769,9.1465,8.63,4.0297,3.9079,4.1518,0

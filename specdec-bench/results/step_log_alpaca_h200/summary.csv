@@ -1,0 +1,6 @@
+path,config,mode,bench,batch_size,temperature,steps,topk,budget,mu,root_k,n_turns,throughput_tok_s,tau,delta,mean_tree_depth,speedup,speedup_ci_lo,speedup_ci_hi,errors
+eagle_repo,ar,ar,alpaca,1,0.0,,,,,,80,44.5,,,,,,,0
+eagle_repo,eagle3_adaptive_n60_mu0.03_k10,adaptive,alpaca,1,0.0,,,60,0.03,10,80,191.24,6.4145,6.619,6.433,4.2975,4.1449,4.4494,0
+eagle_repo,eagle3_s13_k10_b60,spec,alpaca,1,0.0,13,10,60,,,80,173.57,7.2452,13.4257,10.364,3.9005,3.7016,4.0984,0
+eagle_repo,eagle3_s6_k16_b60,spec,alpaca,1,0.0,6,16,60,,,80,182.45,5.8901,6.1603,5.993,4.1001,3.9928,4.2039,0
+eagle_repo,eagle3_s9_k10_b60,spec,alpaca,1,0.0,9,10,60,,,80,189.81,6.918,9.2786,8.714,4.2654,4.0764,4.4573,0

@@ -1,0 +1,6 @@
+path,config,mode,bench,batch_size,temperature,steps,topk,budget,mu,root_k,n_turns,throughput_tok_s,tau,delta,mean_tree_depth,speedup,speedup_ci_lo,speedup_ci_hi,errors
+eagle_repo,ar,ar,gsm8k,1,0.0,,,,,,80,44.53,,,,,,,0
+eagle_repo,eagle3_adaptive_n60_mu0.03_k10,adaptive,gsm8k,1,0.0,,,60,0.03,10,80,176.71,6.1695,7.2077,6.983,3.9682,3.8817,4.0544,0
+eagle_repo,eagle3_s13_k10_b60,spec,gsm8k,1,0.0,13,10,60,,,80,155.84,6.6168,13.4458,10.483,3.4995,3.4112,3.5901,0
+eagle_repo,eagle3_s6_k16_b60,spec,gsm8k,1,0.0,6,16,60,,,80,173.16,5.6058,6.1742,5.995,3.8884,3.8217,3.9542,0
+eagle_repo,eagle3_s9_k10_b60,spec,gsm8k,1,0.0,9,10,60,,,80,176.07,6.4186,9.2999,8.793,3.9536,3.8633,4.0425,0
