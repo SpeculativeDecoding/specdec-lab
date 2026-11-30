@@ -296,19 +296,68 @@ first runs capped TALON at D, one layer short; the corrected v2 runs cap at 9 an
 - Outputs: `results/figures/within_response_accepted.csv`, `results/figures/steps_qa.html` and
   `steps_humaneval.html` (responses shaded by accepted length).
 
-**dflash smoke test (running, submitted 28 Nov 2026):**
-- The first submit (12681512) failed in 11 s: CHTC's H200 nodes run the image with Docker, whose
-  entrypoint is `vllm serve`, so the job script was passed to it as an argument.
-- Fix: `docker_override_entrypoint = true` in `vllm-bench/chtc/job_vllm.sub`. It is in a local
-  checkout only, not yet on the `dflash` branch.
-- Resubmitted as job 12682013 from a checkout of `origin/dflash` with
-  `bash chtc/upload_and_submit.sh CONFIG=configs/smoke.yaml RUN=vllm_smoke` in `vllm-bench/`.
-  Its files are under `~/vllm-bench/chtc/` on CHTC. Pass criteria are in `vllm-bench/PLAN.md`,
-  experiment E0.
-- When it finishes: collect it (`condor_transfer_data`, results in
-  `~/vllm-bench/chtc/results/vllm_smoke`). If it passes, submit E1
-  (`configs/llama31_eagle3_vs_dflash.yaml`); if a timing hook is missing, find the vLLM method name
-  and set `SPECDEC_VLLM_EXTRA_HOOKS`.
+**dflash on vLLM 0.34.0: smoke test passed (job 12687365, H200, 29 Nov 2026).**
+Three fixes were needed. They are in a local checkout of `origin/dflash` only, not yet pushed:
+- `chtc/job_vllm.sub`: `docker_override_entrypoint = true`. CHTC runs the image with Docker, whose
+  entrypoint `vllm serve` otherwise takes the job script as an argument.
+- `specdec_vllm/timing_plugin.py`: vLLM 0.34 has a new model runner (`vllm/v1/worker/gpu/`), so
+  every old hook name was missing. New hooks: the speculators' `propose`
+  (`TargetDependentARSpeculator`, `DFlashSpeculator`), the target CUDA-graph manager's
+  `run_fullgraph` / `run_pw_graph` (not counted inside a draft call), `RejectionSampler.__call__`
+  and `GPUModelRunner.execute_model`.
+- The same plugin then crashed EAGLE-3 and DFlash during start-up graph capture
+  (`cudaErrorStreamCaptureUnsupported`): its background thread queried CUDA events while another
+  thread was capturing. It now times nothing before the first real request and during dummy runs,
+  and pauses around vLLM's capture methods. Tests: 19 pass. `chtc/job_vllm.sh` also installs
+  matplotlib for the plots.
+
+Smoke results (5 questions, 256 new tokens, T = 0):
+
+| Method | HumanEval bs 1 | HumanEval bs 4 | MT-Bench bs 1 | MT-Bench bs 4 |
+| --- | --- | --- | --- | --- |
+| Plain decoding (tok/s) | 199.7 | 772.3 | 199.3 | 774.4 |
+| EAGLE-3 k = 5 (speedup, τ) | 3.21×, 4.21 | 2.90×, 4.07 | 2.66×, 3.46 | 2.60×, 3.45 |
+| DFlash k = 9 (speedup, τ) | 4.52×, 5.86 | 4.30×, 6.18 | 2.44×, 3.06 | 2.46×, 3.15 |
+
+- Draft time per step: EAGLE-3 k = 5 1.27 ms, DFlash k = 9 1.05 ms; target verify 4.7 ms. DFlash
+  drafts 9 tokens in less time than EAGLE-3 drafts 5, as the paper claims.
+- DFlash wins on code and loses on dialogue: on MT-Bench τ is 3.06 at k = 9 against EAGLE-3's
+  3.46 at k = 5 (per-draft acceptance 0.23 vs 0.49; not directly comparable across k). Five
+  questions only; E1 settles it.
+- E0 criteria: servers start, `draft` and `target_forward` fire, τ from Prometheus equals τ from
+  per-request metrics. **Losslessness fails the planned ≥ 90%:** 40–60% of turns are identical to
+  plain decoding. Plain decoding itself matches only 60% between batch 1 and batch 4, and the first
+  differences fall on the same tokens across methods (HumanEval q3 at token 61, MT-Bench q81 at 63,
+  q84 at 100): bf16 near-ties in the target, not a speculative-decoding error. The criterion was
+  too strict for bf16 vLLM; report it as a caveat.
+
+**E1 matched-k sweep: done (job 12689566, 1.5 h on one H200; overhead check job 12689567).**
+Results and write-up are in the dflash checkout only: `vllm-bench/results/vllm_e1_h200/`,
+`vllm_overhead_h200/`, `vllm_smoke/` and `vllm-bench/results/README.md`. Also new there:
+`configs/overhead_no_timing.yaml`. The raw timing files are 347 MB of the 391 MB in E1; leave
+them out of git (or compress them) when this lands on `main`.
+
+| Workload | Best EAGLE-3 (k, speedup) | Best DFlash (k, speedup) | DFlash / EAGLE-3 |
+| --- | --- | --- | --- |
+| HumanEval | 9, 3.50× | 9, 3.93× | 1.12 |
+| GSM8K | 7, 2.89× | 9, 3.18× | 1.10 |
+| MT-Bench | 7, 2.93× | 9, 3.09× | 1.05 |
+| Alpaca | 7, 3.02× | 9, 2.93× | 0.97 |
+| Sum | 5, 2.47× | 9, 2.73× | 1.11 |
+| QA | 7, 2.54× | 9, 2.68× | 1.05 |
+
+- DFlash's gain is all drafting cost: EAGLE-3 drafts in 0.30 ms + 0.245 ms per extra token, DFlash
+  in about 1.06 ms at every k (they cross at k ≈ 4). Verification is 4.65–4.73 ms for both.
+- DFlash does not accept more: at equal k its τ is equal or 4–19% lower than EAGLE-3's.
+- The best k barely moves with the workload (DFlash always 9, EAGLE-3 5–9 and flat near the peak),
+  the same pattern as the tree experiments.
+- Plugin overhead 0.2–0.5% where outputs match between runs.
+- Plain decoding in vLLM bf16 is not reproducible token for token (4–5 of 20 turns identical
+  between two identical runs), so the E0 losslessness criterion cannot be met; caveat, not a bug.
+
+**Running: E2 batch curve, job 12691238** (`RUN=vllm_e2_h200`, `configs/batch_curve.yaml`, set
+from E1 to EAGLE-3 k ∈ {3, 7} and DFlash k ∈ {5, 9}, all six benches, batch 1, 2, 4, 8, 16, 32).
+Still open: bringing `vllm-bench/` and these fixes onto `main` or the `dflash` branch.
 
 **Dataset statistics** for the report's Data section: `scripts/dataset_stats.py` writes
 `results/figures/dataset_stats.csv` (prompt and answer lengths per workload). The longest Sum

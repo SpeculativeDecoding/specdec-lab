@@ -7,15 +7,15 @@ Under a fixed budget of draft tokens verified per step (N = 60), does the best d
 (depth × width) depend on the workload, on the individual question, or on the batch size?
 
 ### Related work
-EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (MLSys'26)
+EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (MLSys'26), DFlash (ICML'26, arXiv 2602.06036)
 
 ### Setup
 - **Target model:** Llama-3.1-8B-Instruct, greedy decoding (T = 0), up to 1,024 new tokens.
 - **Drafter:** EAGLE-3 (`yuhuili/EAGLE3-LLaMA3.1-Instruct-8B`).
 - **Workloads (80 questions each):** HumanEval (code), GSM8K (math), MT-Bench (dialogue),
   Alpaca (instructions), CNN/DailyMail (summaries), Natural Questions (QA).
-- **Engines:** the official EAGLE repository at batch size 1 (tree-shape experiments), and SGLang
-  at batch sizes 1 to 32 (throughput under load).
+- **Engines:** the official EAGLE repository at batch size 1 (tree-shape experiments), SGLang
+  at batch sizes 1 to 32 (throughput under load), and vLLM 0.34 (DFlash vs EAGLE-3, bf16).
 - **Hardware:** one NVIDIA H200 per run.
 
 ### Methods compared
@@ -26,6 +26,9 @@ EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (ML
   30% calibration split and scored on the other 70%.
 - **Fixed shapes:** depth and width grids, depth × width = 80 from 1 × 80 to 40 × 2, and templates
   with exact widths per depth.
+- **DFlash vs EAGLE-3 chain (vLLM):** a parallel block drafter
+  (`z-lab/LLaMA3.1-8B-Instruct-DFlash-UltraChat`) against EAGLE-3 drafting one token per pass, at
+  matched draft lengths k from 1 to 9, with draft and verify time measured by CUDA events.
 
 ### Metrics
 - **Speedup:** throughput (tokens/s) over plain greedy decoding on the same GPU.
@@ -64,7 +67,12 @@ EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (ML
 7. **Batch size, not workload, decides the shape.** In SGLang a 60-token tree is 2.67× faster than
    plain decoding at batch 1, 1.45× at batch 8 and 0.58× at batch 32, where a 3-token chain is
    best (1.81×).
-8. **Decoding stays lossless.** Every output that differs from plain decoding traces to an fp16
+8. **A parallel drafter beats a sequential one through drafting cost, not acceptance.** On vLLM,
+   DFlash (one forward pass drafts a block of up to 9 tokens) is 5–12% faster than EAGLE-3's
+   chain on five of six workloads and 3% slower on Alpaca. Its drafting time is flat in the draft
+   length (about 1.06 ms per step), while EAGLE-3's grows by 0.245 ms per token; at equal draft
+   length DFlash accepts the same or fewer tokens.
+9. **Decoding stays lossless.** Every output that differs from plain decoding traces to an fp16
    near-tie in the target model.
 
 ### Repository
