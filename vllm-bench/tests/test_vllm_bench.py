@@ -247,10 +247,32 @@ FAKE_PKG = {
         class Shape:
             def __init__(self, n): self.shape = (n,)
         class Runner:
-            def execute_model(self, scheduler_output, intermediate_tensors=None):
+            def execute_model(self, scheduler_output, intermediate_tensors=None, dummy_run=False):
                 return self._model_forward(Shape(scheduler_output.total_num_scheduled_tokens), None)
+            def capture_model(self, probe=None):
+                return probe() if probe else None
             def _model_forward(self, input_ids, positions, **kw):
                 return input_ids.shape[0]
+    """,
+    # vLLM 0.34 layout: target forward through the CUDA-graph manager, drafter calling run_pw_graph
+    "graphs.py": """
+        class Desc:
+            def __init__(self, n): self.num_tokens = n
+        class Tok:
+            def __init__(self, n): self.shape = (n,)
+        class CudaGraphManager:
+            def run_fullgraph(self, desc):
+                return desc.num_tokens
+            def run_pw_graph(self, model, model_inputs):
+                return model_inputs["input_ids"].shape[0]
+        class ModelCudaGraphManager(CudaGraphManager):
+            def run_fullgraph(self, desc):
+                return super().run_fullgraph(desc)
+        class Speculator:
+            def __init__(self): self.graphs = CudaGraphManager()
+            def propose(self, n):
+                self.graphs.run_fullgraph(Desc(n))          # drafter's own graphs: never target
+                return self.graphs.run_pw_graph(None, {"input_ids": Tok(n)})
     """,
 }
 
@@ -320,6 +342,48 @@ class TestTimingPlugin(unittest.TestCase):
         self.assertTrue(all("gpu_ms" in e for e in events))
         fired = {e["kind"] for e in timing_plugin.read_marker(rec.out_dir) if e["event"] == "fired"}
         self.assertEqual(fired, {"draft", "target_forward"})
+
+    def test_vllm034_layout(self):
+        hooks = [("draft", "fakevllm.graphs", "Speculator", "propose"),
+                 ("target_forward", "fakevllm.graphs", "ModelCudaGraphManager", "run_fullgraph"),
+                 ("target_forward", "fakevllm.graphs", "CudaGraphManager", "run_pw_graph")]
+        rec, patched = timing_plugin.install(os.path.join(self.tmp, "out"), hooks=hooks,
+                                             clock=timing_plugin._Clock(), background=False)
+        rec.clock.torch = None
+        g = importlib.import_module("fakevllm.graphs")
+        self.assertEqual(len(patched), 3)
+        target = g.ModelCudaGraphManager()
+        self.assertEqual(target.run_fullgraph(g.Desc(12)), 12)               # FULL graph decode step
+        self.assertEqual(target.run_pw_graph(None, {"input_ids": g.Tok(300)}), 300)  # piecewise
+        self.assertEqual(g.Speculator().propose(5), 5)
+        rec.drain(wait=True)
+        events = timing_plugin.read_timing(rec.out_dir)
+        self.assertEqual([e["kind"] for e in events].count("draft"), 1)
+        fw = [e for e in events if e["kind"] == "target_forward"]
+        self.assertEqual([e["n_fwd_tokens"] for e in fw], [12, 300],
+                         "drafter's graph calls are not target forwards")
+
+    def test_startup_dummy_runs_and_capture_are_not_timed(self):
+        hooks = self.HOOKS + [("pause", "fakevllm.runner", "Runner", "capture_model")]
+        rec, patched = timing_plugin.install(os.path.join(self.tmp, "out"), hooks=hooks,
+                                             clock=timing_plugin._Clock(), background=False)
+        rec.clock.torch = None
+        runner = importlib.import_module("fakevllm.runner").Runner()
+        warm = SchedOut({"x": 64})
+        runner.execute_model(warm, dummy_run=True)        # start-up profiling run
+        self.assertFalse(rec.live)
+        self.assertEqual(rec.pending, [])
+        # capture before any real step: paused, and the drain thread leaves events alone
+        seen = {}
+        runner.capture_model(probe=lambda: seen.update(paused=rec.paused, drained=rec.drain()))
+        self.assertEqual(seen, {"paused": 1, "drained": 0})
+        self.assertEqual(rec.paused, 0)
+        runner.execute_model(SchedOut({"a": 4}, {"a": [1, 2, 3]}))   # first real step
+        self.assertTrue(rec.live)
+        runner.execute_model(warm, dummy_run=True)        # dummy run while serving
+        rec.drain(wait=True)
+        fw = [e for e in timing_plugin.read_timing(rec.out_dir) if e["kind"] == "target_forward"]
+        self.assertEqual([e["n_fwd_tokens"] for e in fw], [4])
 
     def test_step_context(self):
         self.assertTrue(timing_plugin.step_context(SchedOut({"a": 1, "b": 1}))["pure_decode"])  # AR

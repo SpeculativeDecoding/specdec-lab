@@ -50,6 +50,7 @@ mv "third_party/EAGLE-$EAGLE_COMMIT" third_party/EAGLE
 DATA="$PWD/third_party/EAGLE/eagle/data"
 
 python3 -c "import yaml" 2>/dev/null || python3 -m pip install -q --user pyyaml
+python3 -c "import matplotlib" 2>/dev/null || python3 -m pip install -q --user matplotlib || echo "WARNING: no matplotlib, plots skipped" >&2
 
 # Free port per job, optional bench override; every other setting comes from the config.
 python3 - "$CONFIG" "$BENCHES" > "$SCRATCH/sweep.yaml" <<'PY'

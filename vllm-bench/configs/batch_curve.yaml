@@ -17,10 +17,10 @@ server:
   port: 8000
 methods:
   - {method: ar}
-  - {method: eagle3, ks: [3, 5]}
-  - {method: dflash, ks: [5, 9]}
+  - {method: eagle3, ks: [3, 7]}    # E1 best k = 7 (5-9 within 5%); 3 for large batches
+  - {method: dflash, ks: [5, 9]}    # E1 best k = 9 on every bench; 5 for large batches
 run:
-  benches: [humaneval, gsm8k, mt_bench, alpaca]
+  benches: [humaneval, gsm8k, mt_bench, alpaca, sum, qa]
   batch_sizes: [1, 2, 4, 8, 16, 32]
   temperatures: [0.0]
   subset: all

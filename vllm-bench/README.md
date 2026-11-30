@@ -67,6 +67,8 @@ fake server, Prometheus parsing, the timing plugin on fake classes, and summariz
 lossless check end to end. **Nothing has run on a GPU yet.** Experiment E0 in PLAN.md is that
 first run.
 
-The vLLM-internal hook names in `timing_plugin.py` (`propose`, `_model_forward`, `execute_model`,
-`RejectionSampler.forward`) come from the vLLM source docs; confirm them in E0. If a name has
-changed, set `SPECDEC_VLLM_EXTRA_HOOKS` instead of editing the code.
+The vLLM-internal hook names in `timing_plugin.py` follow the v0.34.0 source, whose model runner
+lives in `vllm/v1/worker/gpu/`: the speculators' `propose`, the target CUDA-graph manager's
+`run_fullgraph` / `run_pw_graph`, `RejectionSampler.__call__` and `GPUModelRunner.execute_model`.
+The names of earlier versions are kept as candidates. If a name changes again, set
+`SPECDEC_VLLM_EXTRA_HOOKS` instead of editing the code.

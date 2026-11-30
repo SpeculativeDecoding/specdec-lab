@@ -15,6 +15,8 @@ universe = container
 # submit; if not, use the newest vllm/vllm-openai v0.3x tag and record it in PLAN.md.
 container_image = docker://vllm/vllm-openai:v0.34.0
 
+# The image's entrypoint is `vllm serve`; without this the script is passed to it as an argument.
+docker_override_entrypoint = true
 executable = job_vllm.sh
 arguments  = "$(CONFIG) '$(BENCHES)' $(RUN)"
 initial_dir = .
