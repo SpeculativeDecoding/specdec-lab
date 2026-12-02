@@ -10,6 +10,8 @@
                            with one target forward of plain decoding as a reference line
   step_parts_vs_batch.png  draft / verify / other ms per step vs batch size at k = --k
   per_position.png         P(draft position i accepted) at batch 1, k = --k
+  (with no k run by both methods and no --k, these two draw every k of each method; the
+  shorter k of a method has hollow markers)
 
 Colour follows the method in every figure (validated default palette, dataviz skill): EAGLE-3
 blue, DFlash orange; plain decoding is a neutral reference line. Markers differ too (circle /
@@ -100,8 +102,24 @@ def line(ax, xs, ys, method, **kw):
     pts = [(x, y) for x, y in zip(xs, ys) if y is not None]
     if not pts:
         return
-    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=COLOR[method], marker=MARKER[method],
-            markersize=5, linewidth=2, label=NAME[method], **kw)
+    kw = {"label": NAME[method], "markersize": 5, "linewidth": 2, **kw}
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=COLOR[method], marker=MARKER[method], **kw)
+
+
+def series(ks, k_common):
+    """(method, k, plot kwargs) for the figures drawn at one k: k_common if both methods ran it,
+    else every k of each method, labelled, the shorter ones with hollow markers."""
+    if k_common:
+        return [(m, k_common, {}) for m in COLOR]
+    out = []
+    for m in COLOR:
+        top = max(ks[m] or {0})
+        for k in sorted(ks[m]):
+            kw = {"label": f"{NAME[m]} k = {k}"}
+            if k != top:
+                kw.update(markerfacecolor=SURFACE, linewidth=1.2)
+            out.append((m, k, kw))
+    return out
 
 
 def main():
@@ -120,6 +138,8 @@ def main():
     spec = [r for r in rows if r["method"] in COLOR]
     ks = {m: {int(r["k"]) for r in spec if r["method"] == m} for m in COLOR}
     k_common = a.k or max((ks["eagle3"] & ks["dflash"]) or {0})
+    at_k = series(ks, k_common)
+    k_title = f"k = {k_common}" if k_common else "each method's k"
 
     # 1. speedup vs batch size, best k per (method, bench, batch)
     best = {}
@@ -176,13 +196,13 @@ def main():
     parts = [("draft_ms", "draft"), ("verify_ms", "verify (target forward)"), ("other_ms", "other")]
     fig, axes = panels(len(parts))
     for ax, (col, title) in zip(axes, parts):
-        for m in COLOR:
+        for m, k, kw in at_k:
             by_bs = defaultdict(list)
             for r in spec:
-                if r["method"] == m and int(r["k"]) == k_common and num(r[col]) is not None:
+                if r["method"] == m and int(r["k"]) == k and num(r[col]) is not None:
                     by_bs[int(r["batch_size"])].append(num(r[col]))
             xs = sorted(by_bs)
-            line(ax, xs, [sum(by_bs[x]) / len(by_bs[x]) for x in xs], m)
+            line(ax, xs, [sum(by_bs[x]) / len(by_bs[x]) for x in xs], m, **kw)
         if col == "verify_ms":
             by_bs = defaultdict(list)
             for r in rows:
@@ -196,27 +216,28 @@ def main():
         ax.set_title(title, color=INK, fontsize=9, loc="left")
         style(ax, "batch size", "ms per step")
     finish(fig, os.path.join(out, "step_parts_vs_batch.png"),
-           f"Where one decode step's time goes (k = {k_common}, mean over benches)")
+           f"Where one decode step's time goes ({k_title}, mean over benches)")
 
     # 5. per-position acceptance at batch 1, k_common
     pos_path = os.path.join(a.root, "per_position.csv")
     if os.path.exists(pos_path):
-        pr = [r for r in read(pos_path) if int(r["batch_size"]) == 1 and int(r["k"]) == k_common
+        pr = [r for r in read(pos_path) if int(r["batch_size"]) == 1
               and num(r["temperature"]) == a.temperature]
         fig, axes = panels(len(benches))
         for ax, b in zip(axes, benches):
-            for m in COLOR:
+            for m, k, kw in at_k:
                 by = defaultdict(list)
                 for r in pr:
-                    if r["method"] == m and r["bench"] == b and num(r["pos_rate"]) is not None:
+                    if (r["method"] == m and int(r["k"]) == k and r["bench"] == b
+                            and num(r["pos_rate"]) is not None):
                         by[int(r["position"])].append(num(r["pos_rate"]))
                 xs = sorted(by)
-                line(ax, xs, [sum(by[x]) / len(by[x]) for x in xs], m)
+                line(ax, xs, [sum(by[x]) / len(by[x]) for x in xs], m, **kw)
             ax.set_ylim(0, 1.02)
             ax.set_title(b, color=INK, fontsize=9, loc="left")
             style(ax, "draft position", "P(position accepted)")
         finish(fig, os.path.join(out, "per_position.png"),
-               f"Acceptance by draft position (batch 1, k = {k_common})")
+               f"Acceptance by draft position (batch 1, {k_title})")
 
 
 if __name__ == "__main__":

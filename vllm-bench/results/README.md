@@ -13,6 +13,7 @@ pure-decode steps only.
 | --- | --- |
 | `vllm_smoke/` | E0: plain decoding, EAGLE-3 k = 5, DFlash k = 9; 5 questions of HumanEval and MT-Bench, batch 1 and 4, 256 new tokens |
 | `vllm_e1_h200/` | E1: plain decoding, EAGLE-3 k ∈ {1, 2, 3, 4, 5, 7, 9}, DFlash k ∈ {3, 5, 7, 9}; all six benchmarks (80 questions, MT-Bench both turns), batch 1, up to 1,024 new tokens |
+| `vllm_e2_h200/` | E2: plain decoding, EAGLE-3 k ∈ {3, 7}, DFlash k ∈ {5, 9}; all six benchmarks, batch 1, 2, 4, 8, 16, 32 (batch 16 and 32 send each prompt twice to keep the batch full), up to 1,024 new tokens. Per-turn outputs are gzipped |
 | `vllm_overhead_h200/` | E0 overhead check: E1 settings with the timing plugin off, 20 questions of HumanEval and MT-Bench, plain decoding, EAGLE-3 k = 5, DFlash k = 9 |
 
 ## E1: matched-k sweep at batch 1
@@ -59,6 +60,56 @@ Bold: each method's best k per benchmark. Figures: `vllm_e1_h200/figures/` (`tau
   k from 5 to 9 is within 5% of its best except on HumanEval. This matches the tree results
   in `specdec-bench`: the workload moves the optimum a little, and the curve is flat near it.
 
+## E2: batch-size curve
+
+Each method at its best k from E1 and one shorter k. Speedup over plain decoding at the same batch
+size, mean over the six benchmarks (per benchmark: `vllm_e2_h200/summary_mean.csv`):
+
+| Batch | Plain decoding (tok/s) | EAGLE-3 k = 3 | EAGLE-3 k = 7 | DFlash k = 5 | DFlash k = 9 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 199 | 2.49× | 2.84× | 2.78× | **3.07×** |
+| 8 | 1,491 | 2.31× | 2.60× | 2.53× | **2.74×** |
+| 16 | 2,755 | 2.18× | 2.31× | **2.32×** | 2.28× |
+| 32 | 4,933 | **1.88×** | 1.74× | 1.80× | 1.56× |
+
+Fastest configuration per benchmark:
+
+| Benchmark | Batch 1–8 | Batch 16 | Batch 32 |
+| --- | --- | --- | --- |
+| HumanEval | DFlash k = 9 | DFlash k = 9 | DFlash k = 5 (2.22×) |
+| GSM8K | DFlash k = 9 | DFlash k = 5 | EAGLE-3 k = 3 (1.90×) |
+| MT-Bench | DFlash k = 9 | EAGLE-3 k = 7 | EAGLE-3 k = 3 (1.95×) |
+| Alpaca | EAGLE-3 k = 7 | EAGLE-3 k = 7 | EAGLE-3 k = 3 (2.03×) |
+| Sum | DFlash k = 9 | DFlash k = 5 | EAGLE-3 k = 3 (1.54×) |
+| QA | DFlash k = 9 | DFlash k = 5 | EAGLE-3 k = 3 (1.76×) |
+
+GPU time per decode step (ms, mean over benchmarks; `figures/step_parts_vs_batch.png`):
+
+| Configuration | Draft, batch 1 → 32 | Verify, batch 1 → 32 | Whole step, batch 1 → 32 | τ (batch 1 / 32) |
+| --- | --- | --- | --- | --- |
+| Plain decoding | – | 4.64 → 5.34 | 4.96 → 6.35 | 1 |
+| EAGLE-3 k = 3 | 0.80 → 0.93 | 4.66 → 5.82 | 5.81 → 9.62 | 2.98 / 2.97 |
+| EAGLE-3 k = 7 | 1.77 → 2.11 | 4.71 → 7.14 | 6.83 → 13.91 | 4.02 / 4.04 |
+| DFlash k = 5 | 1.05 → 1.36 | 4.68 → 6.53 | 6.08 → 11.75 | 3.50 / 3.50 |
+| DFlash k = 9 | 1.05 → 1.78 | 4.74 → 8.45 | 6.17 → 15.21 | 3.92 / 3.96 |
+
+- **Batch size, not the workload, decides the draft length.** DFlash with its longest block wins
+  at batch 1–8 on five of six workloads (Alpaca: EAGLE-3 k = 7). From batch 16 the shorter drafts
+  catch up, and at batch 32 the shortest draft, EAGLE-3 k = 3, is fastest on four workloads.
+  DFlash k = 9 drops from 3.07× to 1.56×, EAGLE-3 k = 3 only from 2.49× to 1.88×.
+- **Acceptance does not change with batch size** (τ within 0.06 of its batch-1 value for every
+  configuration). The whole loss is cost: verifying k + 1 tokens per sequence is nearly free at
+  batch 1 (2% above one plain forward) but at batch 32 a 10-token verification costs 8.45 ms,
+  1.6 times a plain forward, as the GPU stops being memory-bound.
+- **DFlash's drafting advantage shrinks under load.** Its one-pass block cost 1.05 ms at batch 1
+  and 1.78 ms at batch 32 for k = 9 (+70%), while EAGLE-3's chain grows by only 16–19%. The time
+  outside drafting and verification (scheduling, sampling and bookkeeping) also grows from about
+  0.35 ms to 2.9–5.0 ms per step at batch 32, more for longer drafts.
+- **Every configuration still beats plain decoding at batch 32** (1.29–2.22×), unlike the
+  60-token trees in SGLang (0.58× at batch 32). Chains of 3–9 tokens add little verification work.
+- This repeats the SGLang result of `specdec-bench` (finding 7 in the root README) with a second
+  engine and a second, parallel drafter.
+
 ## Plugin overhead
 
 Same 20 questions, timing plugin on (E1) vs off (`vllm_overhead_h200/`), tok/s:
@@ -86,8 +137,9 @@ MT-Bench comes with 17 of 20 outputs differing between the runs, so the work don
   configuration as the 8 × 10 tree of the `specdec-bench` experiments, and vLLM's plain decoding
   (200 tok/s) is about 4.4× faster than the Hugging Face baseline there (45 tok/s). Compare
   speedups within one engine only.
+- E2's per-turn outputs are gzipped (`*.jsonl.gz`, 50 MB).
 - One run per configuration. The plain-decoding baseline varies by less than 1.5% across
   benchmarks, and the trends in k are smooth, but differences under about 2% are within noise.
-- The raw timing files (one record per hooked call, 347 MB for E1) are not in the repository;
+- The raw timing files (one record per hooked call, 347 MB for E1, 296 MB for E2) are not in the repository;
   `scripts/summarize.py` reduced them to `summary.csv`, `summary_mean.csv` and `per_position.csv`
   in each run folder, which hold every number above.
