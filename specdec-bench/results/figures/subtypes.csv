@@ -1,0 +1,48 @@
+bench,grouping,groups,group,turns,tau_base,best,vs_single,in_sample,null_mean,null_p95,p_value,held_out
+humaneval,prompt length,3,,,,,,1.0,1.0,1.0,1.0,1.0
+humaneval,2 clusters,2,,,,,,1.0,1.0,1.0,1.0,1.0
+humaneval,3 clusters,3,,,,,,1.0,1.0,1.0,1.0,1.0
+humaneval,4 clusters,4,,,,,,1.0018,1.0001,1.0007,0.008,1.0011
+humaneval,5 clusters,5,,,,,,1.0,1.0001,1.0008,1.0,0.9937
+gsm8k,solution steps,3,,,,,,1.0034,1.0003,1.0017,0.01,1.0034
+gsm8k,2 clusters,2,,,,,,1.0,1.0001,1.0007,1.0,1.0
+gsm8k,3 clusters,3,,,,,,1.002,1.0004,1.0019,0.049,1.002
+gsm8k,4 clusters,4,,,,,,1.0007,1.0007,1.0028,0.368,0.9943
+gsm8k,5 clusters,5,,,,,,1.0009,1.001,1.003,0.442,0.9937
+mt_bench,category,8,,,,,,1.0119,1.0053,1.0081,0.0,1.0084
+mt_bench,2 clusters,2,,,,,,1.0094,1.0018,1.0049,0.001,1.0106
+mt_bench,3 clusters,3,,,,,,1.0101,1.0025,1.0052,0.0,1.0113
+mt_bench,4 clusters,4,,,,,,1.0075,1.003,1.0057,0.003,1.0087
+mt_bench,5 clusters,5,,,,,,1.0104,1.0039,1.0068,0.001,1.0117
+sum,prompt length,3,,,,,,1.0,1.0,1.0,1.0,1.0
+sum,2 clusters,2,,,,,,1.0,1.0,1.0,1.0,1.0
+sum,3 clusters,3,,,,,,1.0,1.0,1.0,1.0,1.0
+sum,4 clusters,4,,,,,,1.0,1.0,1.0,1.0,1.0
+sum,5 clusters,5,,,,,,1.0,1.0,1.0,1.0,1.0
+qa,question word,5,,,,,,1.0116,1.0139,1.0232,0.632,0.9899
+qa,2 clusters,2,,,,,,1.0,1.0037,1.0136,1.0,0.9967
+qa,3 clusters,3,,,,,,1.0059,1.008,1.0183,0.59,0.9744
+qa,4 clusters,4,,,,,,1.0055,1.011,1.0206,0.845,0.966
+qa,5 clusters,5,,,,,,1.0097,1.0139,1.0236,0.775,0.9753
+humaneval,prompt length,,long,26,6.93,eagle3_s9_k10_b60,1.0,,,,,
+humaneval,prompt length,,medium,27,7.23,eagle3_s9_k10_b60,1.0,,,,,
+humaneval,prompt length,,short,27,7.08,eagle3_s9_k10_b60,1.0,,,,,
+gsm8k,solution steps,,3 steps,25,6.32,eagle3_s7_k10_b60,1.0,,,,,
+gsm8k,solution steps,,≤ 2 steps,30,6.67,eagle3_s9_k10_b60,1.0106,,,,,
+gsm8k,solution steps,,≥ 4 steps,25,6.29,eagle3_s7_k10_b60,1.0,,,,,
+mt_bench,category,,coding,20,7.51,eagle3_s9_k10_b60,1.0,,,,,
+mt_bench,category,,extraction,20,6.9,eagle3_s9_k10_b60,1.0,,,,,
+mt_bench,category,,humanities,20,6.05,eagle3_s7_k10_b60,1.0222,,,,,
+mt_bench,category,,math,20,6.89,eagle3_s9_k10_b60,1.0,,,,,
+mt_bench,category,,reasoning,20,6.48,eagle3_s9_k10_b60,1.0,,,,,
+mt_bench,category,,roleplay,20,5.54,eagle3_s7_k10_b60,1.0428,,,,,
+mt_bench,category,,stem,20,6.55,eagle3_s9_k10_b60,1.0,,,,,
+mt_bench,category,,writing,20,6.14,eagle3_s7_k10_b60,1.0155,,,,,
+sum,prompt length,,long,26,5.53,eagle3_s6_k16_b60,1.0,,,,,
+sum,prompt length,,medium,27,5.47,eagle3_s6_k16_b60,1.0,,,,,
+sum,prompt length,,short,27,5.33,eagle3_s6_k16_b60,1.0,,,,,
+qa,question word,,other,17,6.21,eagle3_s9_k10_b60,1.0206,,,,,
+qa,question word,,what / which,14,5.74,eagle3_s6_k16_b60,1.0,,,,,
+qa,question word,,when,13,5.38,eagle3_s6_k16_b60,1.0,,,,,
+qa,question word,,where,11,5.39,eagle3_s6_k16_b60,1.0,,,,,
+qa,question word,,who,25,4.88,eagle3_s5_k20_b60,1.0201,,,,,

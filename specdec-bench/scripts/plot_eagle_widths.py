@@ -46,9 +46,9 @@ def main():
              "averaged over all decoding steps; one run.", fontsize=7, color="gray")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    fig.savefig(a.out, dpi=200)
-    fig.savefig(os.path.splitext(a.out)[0] + ".pdf")
-    print(f"wrote {a.out} and .pdf")
+    from figsave import save
+    save(fig, a.out, dpi=200)
+    print(f"wrote {a.out} and its .pdf and .svg")
 
 
 if __name__ == "__main__":

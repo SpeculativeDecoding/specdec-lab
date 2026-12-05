@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- CS 769 poster, 40 x 30 in landscape (3840 x 2880 CSS px at 96 px/in).
+     Figures: specdec-bench/scripts/make_figures.sh (poster section) writes results/figures/poster/.
+     PDF: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --allow-file-access-from-files \
+            --virtual-time-budget=15000 --no-pdf-header-footer --print-to-pdf=poster.pdf "file://$PWD/poster.html" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Does the draft tree need to fit the workload? (CS 769 poster)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: 40in 30in; margin: 0; }
+html, body { margin: 0; background: #fcfcfb; }
+* { box-sizing: border-box; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.poster {
+  width: 3840px; height: 2880px; overflow: hidden; position: relative;
+  padding: 88px 96px 80px; display: flex; flex-direction: column; gap: 56px;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #141413; background: #fcfcfb;
+  font-size: 31px; line-height: 1.42;
+}
+h1, h2, h3, .num { font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; }
+/* header */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 96px;
+  padding-bottom: 40px; border-bottom: 6px solid #141413; }
+.head h1 { margin: 0; font-size: 118px; line-height: 1.02; font-weight: 700; letter-spacing: -1.5px;
+  text-wrap: balance; max-width: 2700px; }
+.head .sub { margin: 22px 0 0; font-size: 44px; line-height: 1.25; color: #3d3d3a; max-width: 2700px; }
+.head .authors { margin: 26px 0 0; font-size: 36px; color: #141413; font-weight: 600; }
+.head .authors span { font-weight: 400; color: #52514e; }
+.qr { display: flex; gap: 32px; align-items: flex-end; flex-shrink: 0; }
+.qr img { width: 236px; height: 236px; display: block; }
+.qr .qrtext { font-size: 27px; line-height: 1.35; color: #52514e; max-width: 330px; }
+.qr .qrtext b { display: block; color: #141413; font-size: 31px; margin-bottom: 6px; }
+/* columns */
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 80px; }
+.col { display: flex; flex-direction: column; gap: 23px; min-height: 0; }
+.col > * { flex-shrink: 0; }
+.kick { font-family: "Space Grotesk", sans-serif; font-size: 27px; font-weight: 600; letter-spacing: 2.5px;
+  text-transform: uppercase; color: #1c5fb0; margin: 0; }
+h2 { margin: 0; font-size: 58px; line-height: 1.06; font-weight: 700; letter-spacing: -0.5px; text-wrap: balance; }
+h3 { margin: 10px 0 0; font-size: 38px; line-height: 1.15; font-weight: 600; }
+p { margin: 0; text-wrap: pretty; }
+.fig { width: 850px; display: block; }
+.cap { font-size: 25px; line-height: 1.38; color: #52514e; text-wrap: pretty; }
+.cap b { color: #141413; font-weight: 600; }
+.rq { display: flex; flex-direction: column; gap: 16px; padding: 30px 34px; background: #eef4fc; }
+.rq p { font-size: 32px; line-height: 1.36; }
+.rq .tag { font-family: "Space Grotesk", sans-serif; font-weight: 700; color: #1c5fb0; margin-right: 10px; }
+ul.setup { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+ul.setup li { padding-left: 30px; position: relative; font-size: 28px; line-height: 1.38; }
+ul.setup li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 11px; height: 11px; background: #2a78d6; }
+ul.setup b { font-weight: 600; }
+table.head1 { border-collapse: collapse; width: 850px; font-size: 29px; }
+table.head1 th { text-align: right; font-weight: 600; font-size: 24px; line-height: 1.2; color: #52514e;
+  padding: 0 10px 12px; border-bottom: 2px solid #141413; vertical-align: bottom; }
+table.head1 th:first-child, table.head1 td:first-child { text-align: left; padding-left: 0; }
+table.head1 td { text-align: right; padding: 9px 10px; border-bottom: 1px solid #d6d5d0; font-variant-numeric: tabular-nums; }
+table.head1 td.hi { font-weight: 700; color: #1c5fb0; }
+table.head1 td small { font-size: 23px; color: #52514e; }
+.eq { font-family: "Space Grotesk", sans-serif; font-size: 33px; font-weight: 600; padding: 20px 26px;
+  border: 2px solid #141413; line-height: 1.3; }
+.eq span { font-family: Inter, sans-serif; font-weight: 400; font-size: 25px; color: #52514e; display: block; margin-top: 6px; }
+.var { display: flex; height: 76px; width: 850px; }
+.var div { display: flex; align-items: center; padding-left: 16px; font-size: 26px; font-weight: 600; white-space: nowrap; }
+.var .a { flex: 85 1 0; background: #134684; color: #fff; }
+.var .b { flex: 12 1 0; background: #6ba3e4; color: #141413; }
+.var .c { flex: 3 1 0; background: #cde1f6; padding-left: 0; }
+.varlab { display: flex; width: 850px; font-size: 24px; color: #52514e; }
+.varlab div:nth-child(1) { flex: 85 1 0; }
+.varlab div:nth-child(2) { flex: 15 1 0; text-align: right; }
+.key { display: flex; align-items: center; gap: 6px; font-size: 24px; color: #52514e; flex-wrap: wrap; }
+.key i { display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center;
+  font-style: normal; font-size: 21px; color: #141413; }
+.key .lab { margin-right: 10px; }
+.key .u { margin-left: 18px; border-bottom: 3px solid #141413; line-height: 1.1; }
+.take { display: flex; flex-direction: column; gap: 18px; padding: 30px 34px; background: #141413; color: #fcfcfb; margin-top: auto; }
+.take h3 { margin: 0; color: #fcfcfb; }
+.take ol { margin: 0; padding: 0; list-style: none; counter-reset: t; display: flex; flex-direction: column; gap: 16px; }
+.take li { counter-increment: t; padding-left: 52px; position: relative; font-size: 29px; line-height: 1.36; }
+.take li::before { content: counter(t); position: absolute; left: 0; top: -2px; font-family: "Space Grotesk", sans-serif;
+  font-weight: 700; font-size: 36px; color: #8eb9eb; }
+.foot { font-size: 22px; line-height: 1.4; color: #52514e; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <header class="head">
+    <div>
+      <h1>Does the draft tree need to fit the workload?</h1>
+      <p class="sub">Tree shape in speculative decoding, tested per workload, sub-type, question and step · Llama‑3.1‑8B‑Instruct with EAGLE‑3 drafts</p>
+      <p class="authors">Nabanita Bag, Hemanjali Gasada, Junyeol Ryu</p>
+    </div>
+    <div class="qr">
+      <div class="qrtext"><b>Code and all results</b>github.com/<br>SpeculativeDecoding/<br>specdec-lab</div>
+      <img src="../specdec-bench/results/figures/poster/qr_repo.svg" alt="QR code linking to github.com/SpeculativeDecoding/specdec-lab">
+    </div>
+  </header>
+
+  <main class="cols">
+
+    <!-- 1: question and setup -->
+    <section class="col">
+      <p class="kick">Background</p>
+      <h2>A tree of guesses</h2>
+      <p>A small <b>drafter</b> guesses the next tokens; the 8B <b>target</b> checks all guesses in one forward pass and keeps the longest run it agrees with. The output is exactly plain greedy decoding; the speedup comes from accepting <b>τ</b> tokens per pass.</p>
+      <p>A <b>draft tree</b> spends a fixed budget of <b>60 draft tokens</b> per step. <b>Depth</b> is how far ahead it guesses, <b>width</b> how many alternatives per level, and every extra level costs one more drafter pass.</p>
+      <img class="fig" src="../specdec-bench/results/figures/poster/trees.svg" alt="Three draft trees of 60 tokens: 4 by 20 wide and shallow, 8 by 10 EAGLE-3 default, 16 by 5 deep and narrow">
+      <p class="cap">Three trees of 60 tokens actually verified at the same HumanEval step, drawn on one depth scale.</p>
+      <div class="rq">
+        <p><span class="tag">RQ</span>With 60 draft tokens verified per step, does the fastest tree shape depend on the workload, or on finer units: sub-type, question or single step?</p>
+      </div>
+      <h3>Setup</h3>
+      <ul class="setup">
+        <li><b>Models:</b> Llama-3.1-8B-Instruct target, EAGLE-3 drafter; greedy decoding, up to 1,024 new tokens; one H200.</li>
+        <li><b>Workloads</b> (80 questions each): HumanEval (code), GSM8K (math), MT-Bench (dialogue), Alpaca (instructions), CNN/DailyMail (Sum), Natural Questions (QA).</li>
+        <li><b>Trees:</b> EAGLE-3’s fixed 8 × 10; TALON, an adaptive tree rebuilt every step (our reimplementation); the best fixed tree per workload, chosen on 30% of questions and scored on the other 70%; up to 44 fixed shapes per workload.</li>
+        <li><b>Engines:</b> EAGLE code base for trees, vLLM for DFlash; batch size 1 throughout.</li>
+        <li><b>Metrics:</b> speedup in tokens/s over plain decoding; τ, tokens accepted per verification.</li>
+      </ul>
+    </section>
+
+    <!-- 2: batch 1 -->
+    <section class="col">
+      <p class="kick">Workload</p>
+      <h2>One tree fits every workload</h2>
+      <table class="head1">
+        <thead><tr><th>Workload</th><th>EAGLE-3<br>vs plain</th><th>TALON<br>÷ EAGLE-3</th><th>Best tree per<br>workload ÷ EAGLE-3</th></tr></thead>
+        <tbody>
+          <tr><td>HumanEval</td><td>4.42×</td><td>0.99</td><td>1.00 <small>8 × 10</small></td></tr>
+          <tr><td>GSM8K</td><td>3.93×</td><td>1.01</td><td>1.00 <small>8 × 10</small></td></tr>
+          <tr><td>MT-Bench</td><td>4.06×</td><td>1.01</td><td>1.00 <small>8 × 10</small></td></tr>
+          <tr><td>Alpaca</td><td>4.32×</td><td>0.99</td><td>1.00 <small>8 × 10</small></td></tr>
+          <tr><td>Sum</td><td>3.41×</td><td class="hi">1.04</td><td class="hi">1.04 <small>6 × 10</small></td></tr>
+          <tr><td>QA</td><td>3.32×</td><td class="hi">1.07</td><td class="hi">1.05 <small>6 × 10</small></td></tr>
+        </tbody>
+      </table>
+      <p class="cap">Held-out 70% of questions. Repeat runs differ by 2–3%; only the Sum and QA gains held in all three repeats.</p>
+      <h3>Why: two numbers explain the speed</h3>
+      <div class="eq">time ≈ 23 ms × verifications + 1.3 ms × draft passes<span>fits every (question, tree) pair on 5 workloads × 13–44 trees, R² ≥ 0.994</span></div>
+      <img class="fig" src="../specdec-bench/results/figures/poster/cost_depth.svg" alt="Stacked bars of verify and draft time per token for HumanEval trees from depth 1 to 20, lowest at 8 by 10">
+      <p class="cap">HumanEval, width 10. Deeper trees accept more per step (τ), so verification per token gets cheaper, but each level adds a draft pass. The total bottoms out at depth 5–8 on every workload; extreme shapes (1 × 80 to 40 × 2) lose 15–60%.</p>
+      <h3>Adaptive trees change shape, not speed</h3>
+      <img class="fig" src="../specdec-bench/results/figures/poster/widths.svg" alt="Mean nodes per depth: EAGLE-3 widens with depth, TALON starts at 10 and narrows">
+      <p class="cap">Mean nodes at each depth. EAGLE-3 starts narrow and widens; TALON starts at 10 and narrows, staying deep on code and short on QA. Held to EAGLE-3’s best depth, TALON reaches 0.96–1.01×.</p>
+    </section>
+
+    <!-- 3: finer-grained -->
+    <section class="col">
+      <p class="kick">Finer units · midterm feedback</p>
+      <h2>Finer choices gain only with an oracle</h2>
+      <img class="fig" src="../specdec-bench/results/figures/poster/finer.svg" alt="Grouped bars of speed gain per workload: held-out rules gain between minus 1 and plus 2 percent, per-question oracle up to 7 percent, per-step oracle 18 to 23 percent">
+      <p class="cap">Solid: rules a system could use, scored on held-out questions. Hatched: oracles that choose after seeing the answer. <b>Sub-types:</b> prompt length, solution steps, MT-Bench category, question word (embedding clusters agree). <b>Per question:</b> best of 13–44 trees. <b>Per step:</b> replay of step logs, depths up to 12.</p>
+      <h3>Difficulty changes from step to step</h3>
+      <div class="var"><div class="a">85% within one response</div><div class="b">12%</div><div class="c"></div></div>
+      <p class="cap" style="margin-top:-10px">Variance of drafts accepted per step, all six workloads: 85% within a response, 12% between questions, 3% between workloads.</p>
+      <img class="fig" style="width: 826px" src="../specdec-bench/results/figures/poster/steps.svg" alt="Start of a HumanEval answer with each verification step shaded by the number of drafts accepted">
+      <div class="key"><span class="lab">drafts accepted:</span><i style="background:#e6f0fb">0</i><i style="background:#cde1f6">1</i><i style="background:#b0cff1">2</i><i style="background:#8eb9eb">3</i><i style="background:#6ba3e4">4</i><i style="background:#488cdc;color:#fff">5</i><i style="background:#337ed8;color:#fff">6</i><i style="background:#246cc4;color:#fff">7</i><i style="background:#1a59a6;color:#fff">8</i><i style="background:#134684;color:#fff">9</i><span class="u">whole path accepted</span></div>
+      <p class="cap">One HumanEval answer under EAGLE-3 8 × 10; each box is one verification step. Neighbouring steps are nearly uncorrelated (r = −0.06 to +0.14), so recent steps say little about the next one.</p>
+    </section>
+
+    <!-- 4: batch size and DFlash -->
+    <section class="col">
+      <p class="kick">Another drafter</p>
+      <h2>A parallel drafter: cheaper steps, same choice</h2>
+      <p>DFlash drafts a block of k tokens in one forward pass, so its drafting time stays near 1.06 ms at every k, while EAGLE‑3’s chain adds 0.245 ms per token. Verification costs about 4.7 ms for both.</p>
+      <img class="fig" src="../specdec-bench/results/figures/poster/dflash.svg" alt="Top: drafting time per step against draft length, rising for EAGLE-3 and flat near 1 ms for DFlash. Bottom: best speedup per workload for each method, labelled with its best draft length">
+      <p class="cap">vLLM 0.34, bf16, H200, batch 1, all six workloads. Bottom: each method’s best speedup over plain decoding across draft lengths k = 1–9, labelled with the k that gave it. DFlash’s best k is 9 on every workload; EAGLE‑3’s is 5–9, and every k from 5 to 9 is within 5% of its best except on HumanEval. At equal k, DFlash accepts the same or fewer tokens.</p>
+      <div class="take">
+        <h3>Takeaways</h3>
+        <ol>
+          <li>One tree serves all six workloads: EAGLE‑3’s 8 × 10 is within 5% of the best shape on each.</li>
+          <li>Choosing per sub-type, question or step gains under 3% in practice; the 18–23% headroom needs an oracle.</li>
+          <li>Speed comes from drafting cost: DFlash beats EAGLE‑3’s chain by 5–12% on five of six workloads (Alpaca −3%), with the same draft length on all six.</li>
+        </ol>
+      </div>
+      <p class="foot"><b>Next:</b> a drafter-side signal for per-step depth; sampling (T &gt; 0) and larger targets. <b>Refs:</b> EAGLE, EAGLE-3 (Li et al., ICML’24, NeurIPS’25); TALON (arXiv 2601.07353); DFlash (arXiv 2602.06036).</p>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

@@ -48,11 +48,11 @@ def main():
              fontsize=7, color="gray")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    fig.savefig(a.out, dpi=200)
-    fig.savefig(os.path.splitext(a.out)[0] + ".pdf")
+    from figsave import save
+    save(fig, a.out, dpi=200)
     for d, s, t in zip(depth, speed, tau):
         print(f"depth {d:2d}: speed {s:.3f}  tau {t:.3f}")
-    print(f"wrote {a.out} and .pdf")
+    print(f"wrote {a.out} and its .pdf and .svg")
 
 
 if __name__ == "__main__":

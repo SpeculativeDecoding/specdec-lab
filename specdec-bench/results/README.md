@@ -261,7 +261,11 @@ of runs with per-step logging (`--step-log`).
 the fact. No real selector can beat this. Speeds use the fitted cost model (time ≈ 23.2 ms ×
 verification steps + 1.32 ms × draft passes, R² > 0.99 on every workload), so that timing noise on
 single questions does not count as gain. Histogram: `figures/per_question_gain.png`; per-question
-values: `figures/per_question.csv`.
+values: `figures/per_question.csv`. The fit itself is drawn in `figures/cost_model_h200.png`
+(`scripts/plot_cost_model.py`; coefficients per workload in `cost_model_h200.csv`): measured against
+modelled time for every (question, tree) pair, and HumanEval's width-10 trees split into verify and
+draft time per token. Going deeper cuts verify time per token from 8.1 ms (1 × 10) to 3.0 ms
+(20 × 10) while draft time rises from 0.9 to 3.7 ms, so the sum is lowest at 8 × 10 (5.0 ms).
 
 | Workload | Shapes tried | Best single tree | Per-question oracle vs best single tree | Questions gaining > 10% |
 | --- | --- | --- | --- | --- |
@@ -294,6 +298,47 @@ and writing prefer 6 × 10 (+4.3%, +2.2%, +1.5%).
 
 Predictability differs between categories in the expected order (code-like most, roleplay least),
 and TALON's depth follows it, but the best tree barely moves.
+
+### Sub-types and embedding clusters (all workloads)
+
+`scripts/analyze_subtypes.py` splits every workload by something a selector could see before
+generating: sub-types from the question text (QA by question word; GSM8K by the number of
+calculation steps in the reference solution; HumanEval and Sum by prompt length, in thirds;
+MT-Bench by category), and k-means clusters (k = 2–5) of sentence embeddings of the prompt
+(`scripts/embed_questions.py`, all-MiniLM-L6-v2, `figures/question_clusters.csv`). Each grouping
+is scored three ways against the best single tree, on the same modelled time:
+
+- **after the fact:** each group runs the tree that is fastest on that group;
+- **random groups:** the same for random groups of the same sizes (1,000 shuffles). Smaller groups
+  fit noise, so a grouping only carries information if it beats this;
+- **held out:** each question runs the tree that is fastest on the *other* questions of its group
+  (leave-one-out), against the tree fastest on all other questions. This is what a sub-type
+  selector would really gain.
+
+| Workload | Grouping | After the fact | Random groups (mean / 95th pct.) | Held out |
+| --- | --- | --- | --- | --- |
+| HumanEval | prompt length; 2–5 clusters | 0 to +0.2% | 0 / +0.1% | −0.6 to +0.1% |
+| GSM8K | solution steps (≤ 2, 3, ≥ 4) | +0.3% | 0 / +0.2% | +0.3% |
+| GSM8K | 2–5 clusters | 0 to +0.2% | 0–0.1 / 0.1–0.3% | −0.6 to +0.2% |
+| MT-Bench | category (8) | +1.2% | +0.5 / +0.8% | +0.8% |
+| MT-Bench | 2–5 clusters | +0.8 to +1.0% | 0.2–0.4 / 0.5–0.7% | +0.9 to +1.2% |
+| Sum | prompt length; 2–5 clusters | 0% | 0 / 0% | 0% |
+| QA | question word (who, when, where, what/which, other) | +1.2% | +1.4 / +2.3% | −1.0% |
+| QA | 2–5 clusters | 0 to +1.0% | 0.4–1.4 / 1.4–2.4% | −3.4 to −0.3% |
+
+Per group and the figure: `figures/subtypes.csv`, `figures/subtypes.png`.
+
+- **Sub-types differ in predictability, not in their best tree.** QA "who" questions accept
+  4.88 tokens per step with 8 × 10 and the "other" group 6.21; GSM8K problems of one or two steps
+  6.67 and longer ones 6.29–6.32. Yet every sub-type and cluster of HumanEval and Sum picks the same
+  tree, and on GSM8K only the short problems move (to 8 × 10, +1.1% on that group).
+- **MT-Bench is the one workload where groups carry information:** categories and embedding
+  clusters beat random groups (p < 0.01), and they keep about 1% when the tree is chosen held out.
+  With two clusters, one holds all writing, roleplay and humanities turns, the other all math and
+  most coding and reasoning: the same split as the three categories that prefer 6 × 10.
+- **QA's large per-question spread is not predictable from the prompt.** Its groups gain no more
+  than random groups of the same sizes, and choosing a tree per group from the other questions
+  loses 0.3–3.4%: the per-question winners there are noise in short answers, not sub-types.
 
 ### Per step: does predictability change inside a response?
 
@@ -331,7 +376,45 @@ configurations (5 × 16, 12 × 10, TALON) give the same picture.
   and 16.
 
 `figures/steps_qa.html` and `figures/steps_humaneval.html` show twelve responses each, with every
-token shaded by the step that produced it.
+token shaded by the step that produced it; `figures/steps_examples.png` (`scripts/plot_steps.py`)
+shows one HumanEval and one MT-Bench response the same way, for print. In these examples the long
+steps cover echoed or formulaic text (the docstring repeated from the prompt, list markers, stock
+phrases) and the short ones fall on new names and the first words of a clause. Long and short steps
+alternate within a single line, which is what the near-zero step-to-step correlation measures.
+
+### Per step: what could a tree that changes depth gain?
+
+`scripts/analyze_variable_depth.py` replays the step logs of the deepest logged tree (12 × 10, up
+to 13 drafts per step). A step that accepted a drafts tells how many drafts from each of its
+positions the drafter had right, so a tree of any depth d can be replayed: it accepts min(right
+drafts, d) and costs 23.2 ms + 1.32 ms × d. Policies that choose d at each step are fitted on the
+30% calibration split and scored on the other 70%:
+
+| Workload | Previous step's accepted length (held out) | Position in the response (held out) | Per question, after the fact | Per step, clairvoyant (vs best logged fixed tree) |
+| --- | --- | --- | --- | --- |
+| HumanEval | 0.0% | 0.0% | +0.9% | +26% (+19%) |
+| GSM8K | −0.8% | +0.4% | +3.2% | +27% (+19%) |
+| MT-Bench | −0.7% | −1.9% | +5.2% | +31% (+20%) |
+| Alpaca | +0.5% | −0.4% | +4.1% | +28% (+18%) |
+| Sum | +1.1% | −0.1% | +2.3% | +30% (+20%) |
+| QA | +1.9% | +2.8% | +7.6% | +31% (+23%) |
+
+Gains are over the best fixed depth in the same replay. Figure: `figures/variable_depth.png`;
+values and the fitted policies: `figures/variable_depth.csv`.
+
+- **The room is large.** A tree that always had exactly the depth the step will accept wastes no
+  draft passes; it would be 18–23% faster than the best fixed tree actually run (26–31% against
+  the best fixed depth in the replay).
+- **Nothing seen before the step finds it.** Choosing the depth from the previous step's accepted
+  length or from the position in the response gains −1.9% to +2.8% on held-out questions, mostly
+  within ±1%. This is what the near-zero step-to-step correlation predicts. TALON, which sets the
+  depth from the drafter's confidence inside the step, gets −1% to +7% (headline table).
+- **The model is biased towards deep trees.** A shallower tree with the same 60-node budget is wider
+  and accepts more than the deeper tree cut short: replayed at 9 drafts the model gives τ 5–16%
+  below the logged 8 × 10 run, and its best fixed depth (8–13 drafts) is deeper than the measured
+  one (6–9). The per-question gains in the replay (0.9–7.6%) match the measured per-question oracle
+  (1.5–7.2%), so the policy comparisons are on firm ground. The clairvoyant bound is also given
+  against the real speed of the logged fixed trees (in parentheses).
 
 ## Earlier Path B findings (A100, H200, L40S)
 
@@ -518,6 +601,7 @@ over plain decoding, geometric mean of the two (batch 1, 8 and 32 from `sglang_h
 
 Budget-60 trees break even at about batch 16. The 7-deep chain is best or tied at every batch size
 on these two workloads, and TALON-S stays 5–8% behind EAGLE-3 at batch 2, 4 and 16 too.
+Figure: `figures/batch_curve_h200.png` (`scripts/plot_batch_curve.py`).
 
 ### 10. How much of TALON fits SGLang's tree
 

@@ -16,5 +16,6 @@ diag_inputs/
 # job stderr and driver logs copied back with results
 results/**/*.err
 results/**/sweep*.log
-# figures are committed as PNG; the plot scripts also write a PDF copy
+# figures are committed as PNG; the plot scripts also write PDF and SVG copies (scripts/make_figures.sh)
 results/figures/*.pdf
+results/figures/*.svg

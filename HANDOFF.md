@@ -355,14 +355,49 @@ them out of git (or compress them) when this lands on `main`.
 - Plain decoding in vLLM bf16 is not reproducible token for token (4–5 of 20 turns identical
   between two identical runs), so the E0 losslessness criterion cannot be met; caveat, not a bug.
 
-**Running: E2 batch curve, job 12691238** (`RUN=vllm_e2_h200`, `configs/batch_curve.yaml`, set
-from E1 to EAGLE-3 k ∈ {3, 7} and DFlash k ∈ {5, 9}, all six benches, batch 1, 2, 4, 8, 16, 32).
-Still open: bringing `vllm-bench/` and these fixes onto `main` or the `dflash` branch.
+**E2 batch curve: done (job 12691238, H200; 180 runs, no errors).** On `origin/dflash` with the
+smoke, E1 and overhead results (`vllm-bench/results/`, write-up in its `README.md`; raw timing files
+are git-ignored, E2's per-turn outputs gzipped). `scripts/plot.py` now draws every k of each method
+when the two methods share no k.
+- Mean over benchmarks, speedup at batch 1 / 8 / 16 / 32: EAGLE-3 k3 2.49 / 2.31 / 2.18 / 1.88,
+  EAGLE-3 k7 2.84 / 2.60 / 2.31 / 1.74, DFlash k5 2.78 / 2.53 / 2.32 / 1.80, DFlash k9 3.07 / 2.74 /
+  2.28 / 1.56.
+- DFlash k9 wins at batch 1–8 on five workloads (Alpaca: EAGLE-3 k7); EAGLE-3 k3 wins at batch 32
+  on four (HumanEval: DFlash k5).
+- τ does not move with batch size; verification of 10 tokens goes 4.74 → 8.45 ms (plain forward
+  4.64 → 5.34), DFlash's draft 1.05 → 1.78 ms, EAGLE-3 k7's 1.77 → 2.11 ms. Time outside draft and
+  verify grows to 2.9–5.0 ms per step at batch 32.
+- Not merged into `main` yet (the user's call).
+
+**Reviewer ideas, final analyses (2 Dec 2026; no GPU; `specdec-bench/results/README.md`, section
+"Would a finer-grained choice of tree help?"):**
+- Idea 3, sub-types: `scripts/analyze_subtypes.py` (+ `embed_questions.py`, all-MiniLM-L6-v2
+  k-means; needs the EAGLE question files, `eagle/data/<bench>/question.jsonl`). Sub-types and
+  clusters differ in τ but not in best tree; held out, one tree per group gains about 1% on
+  MT-Bench (beats random groups, p < 0.01) and nothing elsewhere; QA's groups are no better than
+  random and lose up to 3.4% held out. `figures/subtypes.{csv,png}`.
+- Idea 2, variable depth: `scripts/analyze_variable_depth.py` replays the 12 × 10 step logs. A
+  clairvoyant per-step depth is 18–23% faster than the best logged fixed tree; depth from the
+  previous step or the position in the response gains −1.9% to +2.8% held out. The replay is
+  biased towards deep trees (τ 5–16% low at 9 drafts), stated in the README.
+  `figures/variable_depth.{csv,png}`.
+- Idea 1, visualisation: `scripts/plot_steps.py` writes `figures/steps_examples.png` (one
+  HumanEval and one MT-Bench response shaded by accepted length), the print version of the HTML.
+- `analyze_per_question.py` now exposes `cost_matrix()`; its output is unchanged.
 
 **Dataset statistics** for the report's Data section: `scripts/dataset_stats.py` writes
 `results/figures/dataset_stats.csv` (prompt and answer lengths per workload). The longest Sum
 prompt is 1,557 tokens, so prompt plus answer can pass the 2,048 positions SGLang's drafter
 declares (the open Path A caveat).
+
+**Poster (2 Dec 2026):** `poster/poster.html` (40 × 30 in landscape) and `poster/poster.pdf`, printed
+with headless Chrome (command at the top of the HTML). Its charts are poster-size redraws
+(`scripts/poster_figures.py`, plus `plot_steps.py --font-size 18 --no-key --tight`) in
+`results/figures/poster/`; the DFlash chart reads `vllm-bench/results` from the `dflash` branch (pass
+`VLLM_RESULTS`). An editable copy is a private Claude Design canvas in the user's account (ask for
+the link). New report figures: `cost_model_h200.png` (`plot_cost_model.py`) and `batch_curve_h200.png`
+(`plot_batch_curve.py`). `scripts/make_figures.sh` regenerates every figure as PNG + PDF + SVG
+(`figsave.py`); the existing PNGs were checked pixel-identical after the change.
 
 ## 8. Open items and ideas
 
@@ -376,20 +411,22 @@ declares (the open Path A caveat).
   Penalties: −1 without a contributions section (including AI use), −1 if the PDF fails
   aclpubcheck, −5 without an edit-access Overleaf link showing version history.
 - **Not done yet:**
-  - a `results/README.md` section for the template sweep and for section 7's analyses;
+  - a `results/README.md` section for the template sweep;
   - the EAGLE-1 drafter and PRISM;
   - T > 0 (sampling);
   - other model sizes;
   - checking whether Sum prompts exceed 2,048 tokens in Path A.
 - **Framing for the final report:** workload barely changes the best tree at batch 1, even per
   question; a two-number cost model explains why; batch size is what changes the answer (Path A).
-  The `dflash` study, if it runs, fits as "what happens when depth is free": each EAGLE-3 draft
-  level costs 1.3 ms, and DFlash drafts its whole block in one pass.
+  The `dflash` study fits as "what happens when depth is nearly free": DFlash drafts its whole
+  block in one pass, wins by 5–12% at batch 1 through drafting cost alone, and loses that edge at
+  batch 16–32 like the deep trees do. The reviewer ideas close as: per question, per sub-type and
+  per step, the room exists only for a clairvoyant selector.
 - **Direction ideas (most promising first):**
   1. extend the cost model to batch size (verification cost grows with batch), so it predicts the
      best shape under load;
-  2. a per-step upper bound for variable trees, from the step logs (and a drafter-side hook for
-     the rank of the missed token, for a Sequoia-style optimal tree);
+  2. a drafter-side hook for the rank of the missed token, for a Sequoia-style optimal tree (the
+     per-step bound from the step logs is done: `analyze_variable_depth.py`);
   3. a bandit shape picker, evaluated offline by replaying the per-question logs (the per-question
      bound above caps what it can gain);
   4. load- or batch-size-adaptive trees in SGLang;

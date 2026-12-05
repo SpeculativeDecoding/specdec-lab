@@ -130,7 +130,8 @@ def cmd_widths(args):
                fontsize=9, labelcolor=INK, bbox_to_anchor=(0.5, 1.02))
     fig.tight_layout(rect=(0, 0, 1, 0.9))
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    fig.savefig(args.out, dpi=160, facecolor=SURFACE)
+    from figsave import save
+    save(fig, args.out, dpi=160, facecolor=SURFACE)
     with open(os.path.splitext(args.out)[0] + ".csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["folder", "bench", "config", "depth", "mean_width"])
         w.writeheader()
@@ -199,7 +200,8 @@ def cmd_trees(args):
         ax.set_ylabel("depth", color=INK_2, fontsize=8)
     fig.tight_layout()
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    fig.savefig(args.out, dpi=160, facecolor=SURFACE)
+    from figsave import save
+    save(fig, args.out, dpi=160, facecolor=SURFACE)
     print(f"wrote {args.out} ({len(trees)} trees)")
 
 

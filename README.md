@@ -59,14 +59,20 @@ EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (ML
    draft passes fits every run at batch size 1 with R² above 0.99.
 5. **Choosing the tree per question would not help much either.** Giving every question its own
    best tree after the fact, an upper bound on any selector, gains 1.5% (HumanEval) to 7.2% (QA)
-   over the workload's best single tree.
+   over the workload's best single tree. Sub-types (question word, solution steps, category) and
+   embedding clusters of the prompt differ in acceptance but not in their best tree: chosen on
+   held-out questions, one tree per group gains about 1% on MT-Bench and nothing elsewhere.
 6. **Predictability varies mostly within a response, not between workloads.** Of the variance in
    accepted tokens per step, 85% is inside a response, 12% between questions and 3% between
    workloads. Consecutive steps are nearly uncorrelated (−0.06 to +0.14), so a tree chosen from
-   recent steps has little to exploit.
+   recent steps has little to exploit. Replaying the step logs, a tree with exactly the right depth
+   at every step would be 18–23% faster, but depth chosen from the previous step or from the
+   position in the response gains −2% to +3% on held-out questions.
 7. **Batch size, not workload, decides the shape.** In SGLang a 60-token tree is 2.67× faster than
    plain decoding at batch 1, 1.45× at batch 8 and 0.58× at batch 32, where a 3-token chain is
-   best (1.81×).
+   best (1.81×). vLLM shows the same with chains: the longest drafts win at batch 1–8 and the
+   shortest (EAGLE-3, 3 tokens) at batch 32 on four of six workloads, because verification grows from 4.7 to 8.5 ms per step
+   for 10 tokens while acceptance stays the same.
 8. **A parallel drafter beats a sequential one through drafting cost, not acceptance.** On vLLM,
    DFlash (one forward pass drafts a block of up to 9 tokens) is 5–12% faster than EAGLE-3's
    chain on five of six workloads and 3% slower on Alpaca. Its drafting time is flat in the draft
@@ -77,5 +83,5 @@ EAGLE (ICML'24), EAGLE-3 (NeurIPS'25), TALON (arXiv 2601.07353, 2026), PRISM (ML
 
 ### Repository
 - [`specdec-bench/results/README.md`](specdec-bench/results/README.md): all results, tables and caveats.
-- [`specdec-bench/results/figures/`](specdec-bench/results/figures): figures.
+- [`specdec-bench/results/figures/`](specdec-bench/results/figures): figures (`specdec-bench/scripts/make_figures.sh` regenerates them, with PDF and SVG copies).
 - [`specdec-bench/README.md`](specdec-bench/README.md): the measurement harness and how to run it.

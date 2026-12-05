@@ -61,7 +61,12 @@ def load(folders):
     return out
 
 
-def analyse(bench, runs, base=BASE, groups=None):
+def cost_matrix(bench, runs, base=BASE):
+    """Fit the cost model on every (question, shape) pair of one workload.
+
+    Returns a dict with qs (questions), cfgs (shapes), L[q, s] (modelled decode seconds per
+    token), w[q] (tokens of q under the base shape, the weight of q), b (index of the base
+    shape), and the fit (coef, r2, T, pred, N, V)."""
     cfgs = sorted(runs)
     if base not in cfgs:
         raise SystemExit(f"{bench}: baseline {base} not among {cfgs}")
@@ -73,9 +78,15 @@ def analyse(bench, runs, base=BASE, groups=None):
         coef, *_ = np.linalg.lstsq(X, T.ravel(), rcond=None)
         pred = (X @ coef).reshape(T.shape)
     r2 = 1 - ((T - pred) ** 2).sum() / ((T - T.mean()) ** 2).sum()
-    L = (coef[0] * V + coef[1] * D) / N          # modelled decode seconds per token
     b = cfgs.index(base)
-    w = N[:, b]                                  # every question weighted by its 8 x 10 length
+    return {"qs": qs, "cfgs": cfgs, "L": (coef[0] * V + coef[1] * D) / N, "w": N[:, b], "b": b,
+            "coef": coef, "r2": r2, "T": T, "pred": pred, "N": N, "V": V}
+
+
+def analyse(bench, runs, base=BASE, groups=None):
+    m = cost_matrix(bench, runs, base)
+    qs, cfgs, L, w, b = m["qs"], m["cfgs"], m["L"], m["w"], m["b"]
+    coef, r2, T, pred, N, V = m["coef"], m["r2"], m["T"], m["pred"], m["N"], m["V"]
     total = (w[:, None] * L).sum(0)
     single = int(total.argmin())
     own = L.argmin(1)
@@ -149,7 +160,8 @@ def plot(results, path):
                  "(upper bound, modelled time)", fontsize=11, color=INK, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    fig.savefig(path, dpi=160, facecolor=SURFACE)
+    from figsave import save
+    save(fig, path, dpi=160, facecolor=SURFACE)
     print("wrote", path)
 
 
