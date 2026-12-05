@@ -62,10 +62,24 @@ cd vllm-bench && python -m unittest discover -s tests
 
 ## Status
 
-Everything except vLLM itself has been tested locally: configs, the streaming client against a
-fake server, Prometheus parsing, the timing plugin on fake classes, and summarize / plot / the
-lossless check end to end. **Nothing has run on a GPU yet.** Experiment E0 in PLAN.md is that
-first run.
+E0, E1 and E2 have run on one H200 on CHTC (vLLM 0.34.0, Llama-3.1-8B-Instruct, T = 0). Tables,
+figures and caveats are in [results/README.md](results/README.md).
+
+| Experiment (PLAN.md) | Folder | State | Result |
+| --- | --- | --- | --- |
+| E0 smoke test | `results/vllm_smoke/` | done | All three servers start, every timing hook fires, and τ from Prometheus matches the per-request τ. The ≥ 90% identical-output criterion is not met: plain decoding itself is not reproducible in bf16 (see the caveats in results/README.md). |
+| E0 plugin overhead | `results/vllm_overhead_h200/` | done | The timing plugin costs 0.2% of throughput where outputs are identical. |
+| E1 matched-k sweep, batch 1 | `results/vllm_e1_h200/` | done | Best DFlash (k = 9 on every benchmark) over best EAGLE-3 chain: 0.97–1.12×, faster on five of six benchmarks. The gain comes from drafting cost (1.05 ms at any k; EAGLE-3 takes 0.30 ms at k = 1 plus 0.245 ms per extra token), not from higher acceptance. |
+| E2 batch curve, batch 1–32 | `results/vllm_e2_h200/` | done | DFlash k = 9 is fastest at batch 1–8 (3.07× → 2.74×). At batch 32 the shortest draft, EAGLE-3 k = 3, is fastest (1.88×, vs 1.56× for DFlash k = 9). |
+| E3 variance, 3 repeats | – | not run | Every configuration has one run. The overhead run repeats 20 E1 questions and differs from E1 by 0.2–2.2%. |
+| E4 sampling, T = 1 | – | not run | |
+| E5 extensions | – | not run | |
+
+`configs/repeats_temperature.yaml` (E3 and E4) still uses EAGLE-3 k = 5. E1's best EAGLE-3 k is 7
+on four of six benchmarks, so change it before running E3 or E4.
+
+The code is also tested without a GPU (see Tests above): configs, the streaming client against a
+fake server, Prometheus parsing, the timing plugin on fake classes, and summarize / plot / the lossless check end to end.
 
 The vLLM-internal hook names in `timing_plugin.py` follow the v0.34.0 source, whose model runner
 lives in `vllm/v1/worker/gpu/`: the speculators' `propose`, the target CUDA-graph manager's

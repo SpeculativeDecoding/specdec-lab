@@ -198,8 +198,13 @@ the proposer's `propose()`, `GPUModelRunner._model_forward`, `RejectionSampler.f
 
 ## 8. Order of work
 
-1. Run E0 on CHTC and fix any hook-name or flag drift. Nothing here has run on a GPU yet.
-2. Run E1, then `summarize.py` and `plot.py`. Pick each method's best k.
+Status as of 5 Dec 2026: steps 1, 2 and 4 are done, and step 3 is done for E2 only. Results are in
+[results/README.md](results/README.md).
+
+1. ~~Run E0 on CHTC and fix any hook-name or flag drift.~~ Done (`vllm_smoke`, `vllm_overhead_h200`).
+2. ~~Run E1, then `summarize.py` and `plot.py`. Pick each method's best k.~~ Done (`vllm_e1_h200`).
 3. Update the `ks` in `batch_curve.yaml` and `repeats_temperature.yaml`, then run E2, E3 and E4.
-4. Write up the headline table and the step anatomy.
-5. Then E5 if there is time.
+   E2 is done (`vllm_e2_h200`). E3 and E4 have not run, and `repeats_temperature.yaml` still has
+   EAGLE-3 k = 5 (E1's best is k = 7 on four of six benchmarks).
+4. ~~Write up the headline table and the step anatomy.~~ Done in results/README.md.
+5. Then E5 if there is time. Not started.
