@@ -1,0 +1,27 @@
+# Day-1 smoke test (about 20 minutes on one H200): do all three servers start, do the timing hooks
+# fire, and do the numbers look sane? 5 questions of two benches, one turn, batch 1 and 4.
+server:
+  model: meta-llama/Llama-3.1-8B-Instruct
+  dtype: bfloat16
+  attention_backend: FLASH_ATTN     # same target backend for every method
+  max_num_seqs: 32
+  max_num_batched_tokens: 32768
+  max_model_len: 8192
+  gpu_memory_utilization: 0.85
+  enable_prefix_caching: false
+  per_request_metrics: detailed
+  timing: true
+  port: 8000
+methods:
+  - {method: ar}
+  - {method: eagle3, k: 5}
+  - {method: dflash, k: 9}
+run:
+  benches: [humaneval, mt_bench]
+  batch_sizes: [1, 4]
+  temperatures: [0.0]
+  limit: 5
+  max_turns: 1
+  max_new_tokens: 256
+  warmup_questions: 2
+  repeats: 1

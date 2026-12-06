@@ -1,0 +1,48 @@
+# vLLM: EAGLE-3 vs DFlash. Override at submit time, e.g.
+#   bash chtc/upload_and_submit.sh CONFIG=configs/llama31_eagle3_vs_dflash.yaml BENCHES=humaneval,gsm8k RUN=vllm_e1_h200
+if !defined CONFIG
+  CONFIG = configs/smoke.yaml
+endif
+if !defined BENCHES
+  BENCHES =
+endif
+if !defined RUN
+  RUN = vllm_smoke
+endif
+
+universe = container
+# Pin one image for the whole study. Check that this tag exists on Docker Hub before the first
+# submit; if not, use the newest vllm/vllm-openai v0.3x tag and record it in PLAN.md.
+container_image = docker://vllm/vllm-openai:v0.34.0
+
+# The image's entrypoint is `vllm serve`; without this the script is passed to it as an argument.
+docker_override_entrypoint = true
+executable = job_vllm.sh
+arguments  = "$(CONFIG) '$(BENCHES)' $(RUN)"
+initial_dir = .
+
+log    = logs/vllm.$(Cluster).log
+output = logs/vllm.$(Cluster).out
+error  = logs/vllm.$(Cluster).err
+
+should_transfer_files = YES
+when_to_transfer_output = ON_EXIT
+transfer_input_files = job_vllm.sh,.env,specdec-lab.tar.gz
+transfer_output_files = results/$(RUN)
+
+request_cpus   = 8
+request_memory = 64GB
+request_disk   = 120GB
+request_gpus   = 1
+# H200 only, as for Path A: one GPU type for every run, and recent vLLM wheels are built for CUDA 13
+# (CHTC's A100 nodes have CUDA 12.8 drivers).
+requirements = (Target.CUDADriverVersion >= 13.0) && \
+               regexp("H200", Target.GPUs_DeviceName) && \
+               !regexp("MIG", Target.GPUs_DeviceName)
+
++WantGPULab   = true
++WantFlocking = false
++WantGlidein  = false
++GPUJobLength = "long"
+
+queue 1

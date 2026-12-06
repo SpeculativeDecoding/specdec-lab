@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "specdec-vllm"
+version = "0.1.0"
+description = "DFlash vs EAGLE-3 speculative decoding on vLLM: speedup, acceptance, draft and verify latency"
+requires-python = ">=3.10"
+dependencies = []          # runs inside an environment that already has vllm, transformers, requests, pyyaml, numpy
+
+[project.entry-points."vllm.general_plugins"]
+specdec_timing = "specdec_vllm.timing_plugin:register"
+
+[tool.setuptools]
+packages = ["specdec_vllm"]

@@ -1,0 +1,29 @@
+# E0 plugin-overhead check (PLAN.md): the E1 settings with the timing plugin off, on the first 20
+# questions of two benches. Compare per-question throughput with the same questions in E1
+# (timing on); the plugin should change it by less than 2%.
+server:
+  model: meta-llama/Llama-3.1-8B-Instruct
+  dtype: bfloat16
+  attention_backend: FLASH_ATTN
+  max_num_seqs: 32
+  max_num_batched_tokens: 32768
+  max_model_len: 8192
+  gpu_memory_utilization: 0.85
+  enable_prefix_caching: false
+  per_request_metrics: detailed
+  timing: false
+  port: 8000
+methods:
+  - {method: ar}
+  - {method: eagle3, k: 5}
+  - {method: dflash, k: 9}
+run:
+  benches: [humaneval, mt_bench]
+  batch_sizes: [1]
+  temperatures: [0.0]
+  subset: all
+  limit: 20
+  max_turns: 1
+  max_new_tokens: 1024
+  warmup_questions: 4
+  repeats: 1

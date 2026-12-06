@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+chtc/.env
+chtc/logs/
+server.log
+# raw per-call timing records (hundreds of MB); summary.csv and per_position.csv are kept
+results/*/*/timing/

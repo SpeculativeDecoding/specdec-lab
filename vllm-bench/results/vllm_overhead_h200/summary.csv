@@ -1,0 +1,7 @@
+server,method,k,bench,batch_size,temperature,repeat,gpu,n_turns,errors,throughput_tok_s,speedup,tau,tau_request,acceptance_rate,full_accept_frac,ttft_p50_ms,tpot_p50_ms,tpot_mean_ms,step_p50_ms,step_mean_ms,e2e_p50_ms,tokens_per_chunk_mean,draft_ms,draft_ms_per_token,verify_ms,rejection_ms,other_ms,draft_frac,verify_frac,verify_vs_ar_forward,draft_vs_ar_forward,ar_forward_ms,per_token_ms_model,predicted_speedup,n_decode_steps_timed
+ar,ar,0.0,humaneval,1.0,0.0,0.0,"NVIDIA H200, 590.48.01",20.0,0.0,200.782,1.0,,,,,15.7832,4.9426,4.9432,4.9454,4.9442,1770.3228,1.0,,,,,,,,,,,,,
+dflash_k9,dflash,9.0,humaneval,1.0,0.0,0.0,"NVIDIA H200, 590.48.01",20.0,0.0,845.0644,4.2089,5.3361,5.3361,0.4818,0.1931,15.162,1.2084,1.1672,6.1106,6.111,449.0823,5.3361,,,,,,,,,,,,,
+eagle3_k5,eagle3,5.0,humaneval,1.0,0.0,0.0,"NVIDIA H200, 590.48.01",20.0,0.0,643.7084,3.206,4.1827,4.1827,0.6365,0.459,15.4089,1.4966,1.5319,6.3224,6.3237,586.5855,4.1761,,,,,,,,,,,,,
+ar,ar,0.0,mt_bench,1.0,0.0,0.0,"NVIDIA H200, 590.48.01",20.0,0.0,200.8038,1.0,,,,,16.6186,4.936,4.9372,4.9432,4.9407,1541.2054,1.0,,,,,,,,,,,,,
+dflash_k9,dflash,9.0,mt_bench,1.0,0.0,0.0,"NVIDIA H200, 590.48.01",20.0,0.0,495.5614,2.4679,3.0765,3.0765,0.2307,0.0101,13.892,1.9854,2.0755,6.1034,6.1014,742.8392,3.076,,,,,,,,,,,,,
+eagle3_k5,eagle3,5.0,mt_bench,1.0,0.0,0.0,"NVIDIA H200, 590.48.01",20.0,0.0,512.0425,2.55,3.3027,3.3027,0.4605,0.2409,14.1232,1.9364,2.0137,6.3158,6.3147,645.589,3.2951,,,,,,,,,,,,,
