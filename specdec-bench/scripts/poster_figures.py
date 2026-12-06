@@ -221,6 +221,45 @@ def fig_finer(d, data):
     out(fig, d, "finer")
 
 
+def fig_batch(d):
+    """SGLang speedup against batch size (geometric mean of HumanEval and Alpaca), as in the report."""
+    look = {"Chain, 3 deep (budget 4)": ("chain, 3 tokens", TALON, "-"),
+            "Chain, 7 deep (budget 8)": ("chain, 7 tokens (dashed)", TALON, (0, (3, 1.5))),
+            "Tree 7 × 2 (budget 16)": ("tree, 16 tokens", OTHER, "-"),
+            "Tree 6 × 3 (budget 32)": ("tree, 32 tokens", DFLASH, "-"),
+            "Tree 9 × 10 (budget 60, EAGLE-3)": ("default 8 × 10 tree (60)", EAGLE, "-")}
+    curves = defaultdict(list)
+    with open("results/figures/batch_curve_h200.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            curves[r["shape"]].append((int(r["batch_size"]), float(r["speedup_geomean_humaneval_alpaca"])))
+    fig, ax = plt.subplots(figsize=(COL, 4.2))
+    style(ax)
+    ax.plot([0.85, 32], [1, 1], color=INK_2, linewidth=1.4, linestyle=(0, (5, 4)))
+    ax.text(1.0, 1.05, "no speculation", fontsize=FS_S - 1, color=INK_2, va="bottom")
+    ends = []
+    for shape, pts in curves.items():
+        lab, c, ls = look[shape]
+        xs, ys = zip(*sorted(pts))
+        ax.plot(xs, ys, color=c, linestyle=ls, marker="o", markersize=7, linewidth=3)
+        ends.append([ys[-1], lab, c])
+    ends.sort(key=lambda e: -e[0])                       # dodge end labels that would overlap
+    for j in range(1, len(ends)):
+        ends[j][0] = min(ends[j][0], ends[j - 1][0] - 0.24)
+    for y, lab, c in ends:
+        ax.text(32 * 1.13, y, lab, color=INK, fontsize=FS_S - 1, va="center")
+    xt = [1, 2, 4, 8, 16, 32]
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(xt, [str(x) for x in xt])
+    ax.minorticks_off()
+    ax.set_xlim(0.85, 32 * 7.5)
+    ax.set_ylim(0, 3.3)
+    ax.spines["bottom"].set_bounds(1, 32)
+    ax.set_xlabel("batch size (concurrent requests)")
+    ax.set_ylabel("speedup")
+    fig.subplots_adjust(left=0.1, right=0.995, top=0.97, bottom=0.17)
+    out(fig, d, "batch")
+
+
 def fig_dflash(d, root):
     """vLLM, batch 1: drafting time per step against draft length, and each method's best speedup
     per workload (over its draft lengths), labelled with the draft length that gave it."""
@@ -244,7 +283,7 @@ def fig_dflash(d, root):
                 elif r["panel"] == "best_speedup_bs1":
                     best[(m, x)] = (v, k)
     methods = [("eagle3", "EAGLE-3 (chain)", EAGLE, "o"), ("dflash", "DFlash (block)", DFLASH, "D")]
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(COL, 8.4), gridspec_kw={"height_ratios": [1, 1.25], "hspace": 0.55})
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(COL, 5.7), gridspec_kw={"height_ratios": [1, 1.25], "hspace": 0.62})
     for ax in (a1, a2):
         style(ax)
     for m, lab, c, mk in methods:
@@ -282,6 +321,7 @@ def main():
     fig_cost(a.out, data)
     fig_widths(a.out)
     fig_finer(a.out, data)
+    fig_batch(a.out)
     fig_dflash(a.out, a.vllm_results)
     fig_steps(a.out)
 
