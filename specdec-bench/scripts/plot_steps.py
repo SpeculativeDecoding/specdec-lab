@@ -67,12 +67,17 @@ def main():
     p.add_argument("--no-key", action="store_true", help="leave out the colour key")
     p.add_argument("--tight", action="store_true", help="crop the figure to its content")
     p.add_argument("--font-size", type=float, default=7.2, help="text size in pt; the figure scales with it")
+    p.add_argument("--ramp", help="comma-separated colours, light to dark (default: the report's blue ramp)")
+    p.add_argument("--surface", default=SURFACE, help="background colour")
+    p.add_argument("--family", help="font family of the title and key")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
+    if a.family:
+        plt.rcParams["font.family"] = a.family
 
     cw, lh = 0.6, 1.55                      # character width and line height, in font-size units
     fs = a.font_size
@@ -81,12 +86,12 @@ def main():
     # one shade per possible accepted length 0..max (the tree's depth in drafts), light to dark
     from matplotlib.colors import LinearSegmentedColormap
     top = max(s[1] for r in rows for s in r["step_log"])
-    cmap = LinearSegmentedColormap.from_list("ramp", RAMP)
+    cmap = LinearSegmentedColormap.from_list("ramp", a.ramp.split(",") if a.ramp else RAMP)
     shade = [cmap(i / top) for i in range(top + 1)]
     dark = lambda k: k >= 0.5 * top
     w_in = a.cols * cw * fs / 72 + 0.3
     h_in = a.lines * lh * fs / 72 + 0.55 * k_fs
-    fig, axes = plt.subplots(1, len(rows), figsize=(w_in * len(rows), h_in + 0.55 * k_fs), facecolor=SURFACE,
+    fig, axes = plt.subplots(1, len(rows), figsize=(w_in * len(rows), h_in + 0.55 * k_fs), facecolor=a.surface,
                              squeeze=False)
     for ax, row in zip(axes[0], rows):
         ax.set_xlim(0, a.cols * cw)
@@ -122,7 +127,7 @@ def main():
     fig.subplots_adjust(left=0.01, right=0.99, top=0.9, bottom=0.02 if a.no_key else 0.09, wspace=0.04)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     from figsave import save
-    save(fig, a.out, dpi=200, facecolor=SURFACE, **({"bbox_inches": "tight", "pad_inches": 0.04} if a.tight else {}))
+    save(fig, a.out, dpi=200, facecolor=a.surface, **({"bbox_inches": "tight", "pad_inches": 0.04} if a.tight else {}))
     print("wrote", a.out)
 
 

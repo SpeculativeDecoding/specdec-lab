@@ -5,7 +5,7 @@
   python scripts/poster_figures.py --vllm-results ../vllm-bench/results --out results/figures/poster
 
 `--vllm-results` is the DFlash study's results folder (on the `dflash` branch); without it the
-DFlash figure is skipped. Each figure is written as .svg, .pdf and .png.
+DFlash figure reads the committed means in results/figures/dflash_vllm_h200.csv. Each figure is written as .svg, .pdf and .png.
 """
 import argparse
 import csv
@@ -24,7 +24,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from analyze_per_question import BENCH_NAMES, ORDER, analyse, cost_matrix, load  # noqa: E402
 from figsave import save  # noqa: E402
-from plot_trees import GRID, INK, INK_2, SERIES, SURFACE, find, layout, rows  # noqa: E402
+from plot_trees import find, layout, rows  # noqa: E402
+
+from theme import AXIS, DFLASH, EAGLE, GRID, INK, INK_2, OTHER, RAMP, SERIES, SURFACE, TALON  # noqa: E402
+
+FONT = "Helvetica Neue"
 
 COL = 8.85                     # inches: one poster column
 FS, FS_S, FS_T = 20, 17, 21    # labels, ticks/annotations, panel titles
@@ -34,7 +38,7 @@ PB = ["results/template_sweep_humaneval_h200", "results/template_sweep_gsm8k_h20
 
 plt.rcParams.update({"font.size": FS_S, "axes.titlesize": FS_T, "axes.labelsize": FS,
                      "xtick.labelsize": FS_S, "ytick.labelsize": FS_S, "legend.fontsize": FS_S,
-                     "svg.fonttype": "path", "font.family": "DejaVu Sans"})
+                     "svg.fonttype": "path", "font.family": FONT})
 
 
 def style(ax, grid="y"):
@@ -45,7 +49,7 @@ def style(ax, grid="y"):
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):
-        ax.spines[s].set_color("#b9b8b2")
+        ax.spines[s].set_color(AXIS)
         ax.spines[s].set_linewidth(1.2)
     ax.tick_params(colors=INK_2, length=0, pad=6)
     ax.xaxis.label.set_color(INK_2)
@@ -76,9 +80,9 @@ def fig_trees(d):
         span = max(x.values()) or 1
         for j, p in enumerate(parents):
             if p >= 0:
-                ax.plot([x[p] / span, x[j] / span], [depths[p], depths[j]], color="#b9b8b2", linewidth=1.1,
+                ax.plot([x[p] / span, x[j] / span], [depths[p], depths[j]], color=AXIS, linewidth=1.1,
                         zorder=1)
-        ax.scatter([x[j] / span for j in x], [depths[j] for j in x], s=26, color=SERIES[[0, 1, 2][i]],
+        ax.scatter([x[j] / span for j in x], [depths[j] for j in x], s=26, color=EAGLE if cfg == "eagle3_s9_k10_b60" else OTHER,
                    edgecolors=SURFACE, linewidths=0.6, zorder=2)
         s, k = cfg.split("_")[1:3]
         ax.set_title(f"{int(s[1:]) - 1} × {k[1:]}\n{name}", color=INK, loc="center", fontsize=FS_S + 1)
@@ -89,7 +93,7 @@ def fig_trees(d):
         for side in ("top", "right", "bottom"):
             ax.spines[side].set_visible(False)
         ax.spines["left"].set_visible(i == 0)
-        ax.spines["left"].set_color("#b9b8b2")
+        ax.spines["left"].set_color(AXIS)
         ax.tick_params(colors=INK_2, length=0)
     axes[0].set_yticks([0, 4, 8, 12])
     axes[0].set_ylabel("depth", color=INK_2)
@@ -112,8 +116,8 @@ def fig_cost(d, data):
     xs = np.arange(len(cfgs))
     fig, ax = plt.subplots(figsize=(COL, 4.8))
     style(ax)
-    ax.bar(xs, ver, color=SERIES[0], width=0.66, label="verify (target model)")
-    ax.bar(xs, dra, bottom=ver, color=SERIES[1], width=0.66, label="draft (one pass per layer)")
+    ax.bar(xs, ver, color=OTHER, width=0.66, label="verify (target model)")
+    ax.bar(xs, dra, bottom=ver, color=TALON, width=0.66, label="draft (one pass per layer)")
     ax.plot(xs, T / N * 1e3, color=INK, marker="o", markersize=8, linewidth=2, label="measured")
     for x, t in zip(xs, N / V):
         ax.text(x, 0.3, f"τ\n{t:.1f}", ha="center", va="bottom", fontsize=FS_S - 1, color=SURFACE,
@@ -138,9 +142,9 @@ def fig_widths(d):
     with open("results/figures/widths_eagle_vs_talon_h200.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             w[(r["bench"], r["config"])].append((int(r["depth"]), float(r["mean_width"])))
-    lines = [("eagle3_s9_k10_b60", "EAGLE-3 8 × 10", SERIES[0], "o"),
-             ("eagle3_s6_k16_b60", "EAGLE-3 5 × 16", SERIES[2], "s"),
-             ("adaptive_n60_mu0.03_k10", "TALON", SERIES[1], "D")]
+    lines = [("eagle3_s9_k10_b60", "EAGLE-3 8 × 10", EAGLE, "o"),
+             ("eagle3_s6_k16_b60", "EAGLE-3 5 × 16", OTHER, "s"),
+             ("adaptive_n60_mu0.03_k10", "TALON", TALON, "D")]
     fig, axes = plt.subplots(1, 2, figsize=(COL, 4.0), sharey=True)
     for ax, bench in zip(axes, ["humaneval", "qa"]):
         style(ax)
@@ -184,7 +188,7 @@ def fig_finer(d, data):
     series = [("per sub-type (held out)", sub, SERIES[0], None),
               ("per step, from last step (held out)", prev, SERIES[2], None),
               ("per question (oracle)", pq, SERIES[1], "//"),
-              ("per step (oracle)", step, SERIES[4], "//")]
+              ("per step (oracle)", step, SERIES[3], "//")]
     benches = ORDER
     fig, ax = plt.subplots(figsize=(COL, 7.8))
     style(ax, grid="x")
@@ -220,22 +224,32 @@ def fig_finer(d, data):
 def fig_dflash(d, root):
     """vLLM, batch 1: drafting time per step against draft length, and each method's best speedup
     per workload (over its draft lengths), labelled with the draft length that gave it."""
-    with open(os.path.join(root, "vllm_e1_h200", "summary_mean.csv"), encoding="utf-8") as f:
-        rows_ = [r for r in csv.DictReader(f) if r["method"] != "ar"]
-    mean = lambda xs: sum(xs) / len(xs)
-    draft, best = defaultdict(list), {}
-    for r in rows_:
-        draft[(r["method"], int(r["k"]))].append(float(r["draft_ms"]))
-        key, v = (r["method"], r["bench"]), float(r["speedup"])
-        if key not in best or v > best[key][0]:
-            best[key] = (v, int(r["k"]))
-    methods = [("eagle3", "EAGLE-3 (chain)", SERIES[0], "o"), ("dflash", "DFlash (block)", SERIES[1], "D")]
+    if root:
+        with open(os.path.join(root, "vllm_e1_h200", "summary_mean.csv"), encoding="utf-8") as f:
+            rows_ = [r for r in csv.DictReader(f) if r["method"] != "ar"]
+        draft, best = defaultdict(list), {}
+        for r in rows_:
+            draft[(r["method"], int(r["k"]))].append(float(r["draft_ms"]))
+            key, v = (r["method"], r["bench"]), float(r["speedup"])
+            if key not in best or v > best[key][0]:
+                best[key] = (v, int(r["k"]))
+        draft = {mk: sum(v) / len(v) for mk, v in draft.items()}
+    else:                      # the means written by plot_dflash.py, committed with the results
+        draft, best = {}, {}
+        with open("results/figures/dflash_vllm_h200.csv", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                m, k, x, v = r["method"], int(r["k"]), r["bench_or_batch"], float(r["value"])
+                if r["panel"] == "draft_ms_mean":
+                    draft[(m, k)] = v
+                elif r["panel"] == "best_speedup_bs1":
+                    best[(m, x)] = (v, k)
+    methods = [("eagle3", "EAGLE-3 (chain)", EAGLE, "o"), ("dflash", "DFlash (block)", DFLASH, "D")]
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(COL, 8.4), gridspec_kw={"height_ratios": [1, 1.25], "hspace": 0.55})
     for ax in (a1, a2):
         style(ax)
     for m, lab, c, mk in methods:
         ks = sorted(k for mm, k in draft if mm == m)
-        a1.plot(ks, [mean(draft[(m, k)]) for k in ks], color=c, marker=mk, markersize=8, linewidth=3, label=lab)
+        a1.plot(ks, [draft[(m, k)] for k in ks], color=c, marker=mk, markersize=8, linewidth=3, label=lab)
     a1.set_xlabel("draft length k (tokens)")
     a1.set_ylabel("draft ms per step")
     a1.set_xticks([1, 3, 5, 7, 9])
@@ -268,10 +282,17 @@ def main():
     fig_cost(a.out, data)
     fig_widths(a.out)
     fig_finer(a.out, data)
-    if a.vllm_results:
-        fig_dflash(a.out, a.vllm_results)
-    else:
-        print("no --vllm-results: DFlash figure skipped")
+    fig_dflash(a.out, a.vllm_results)
+    fig_steps(a.out)
+
+
+def fig_steps(d):
+    """One HumanEval answer, every token shaded by the drafts accepted in its step (plot_steps.py)."""
+    import subprocess
+    subprocess.run([sys.executable, "scripts/plot_steps.py", "results/step_log_humaneval_h200",
+                    "--config", "eagle3_s9_k10_b60", "--show", "humaneval:23:0", "--cols", "56", "--lines", "9",
+                    "--font-size", "18", "--no-key", "--tight", "--ramp", ",".join(RAMP), "--surface", SURFACE,
+                    "--family", FONT, "--out", os.path.join(d, "steps.png")], check=True)
 
 
 if __name__ == "__main__":

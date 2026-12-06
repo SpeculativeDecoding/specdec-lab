@@ -7,82 +7,85 @@
 <head>
 <meta charset="utf-8">
 <title>Does the draft tree need to fit the workload? (CS 769 poster)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+/* Theme: white page, slate-navy banner, teal section bars, ochre highlights; Helvetica throughout.
+   Graph colours come from scripts/poster_figures.py (same teal / ochre / indigo / raspberry). */
+:root { --navy: #1b2a41; --teal: #00897b; --teal-dk: #00655a; --teal-lt: #e3f3f0; --ochre: #b98200;
+  --ochre-lt: #fbf3df; --ink: #1b2233; --ink2: #4a5263; --rule: #d5d9e0; }
 @page { size: 40in 30in; margin: 0; }
-html, body { margin: 0; background: #fcfcfb; }
+html, body { margin: 0; background: #ffffff; }
 * { box-sizing: border-box; }
 body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .poster {
   width: 3840px; height: 2880px; overflow: hidden; position: relative;
-  padding: 88px 96px 80px; display: flex; flex-direction: column; gap: 56px;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif; color: #141413; background: #fcfcfb;
+  display: flex; flex-direction: column;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); background: #ffffff;
   font-size: 31px; line-height: 1.42;
 }
-h1, h2, h3, .num { font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; }
-/* header */
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 96px;
-  padding-bottom: 40px; border-bottom: 6px solid #141413; }
-.head h1 { margin: 0; font-size: 118px; line-height: 1.02; font-weight: 700; letter-spacing: -1.5px;
-  text-wrap: balance; max-width: 2700px; }
-.head .sub { margin: 22px 0 0; font-size: 44px; line-height: 1.25; color: #3d3d3a; max-width: 2700px; }
-.head .authors { margin: 26px 0 0; font-size: 36px; color: #141413; font-weight: 600; }
-.head .authors span { font-weight: 400; color: #52514e; }
-.qr { display: flex; gap: 32px; align-items: flex-end; flex-shrink: 0; }
-.qr img { width: 236px; height: 236px; display: block; }
-.qr .qrtext { font-size: 27px; line-height: 1.35; color: #52514e; max-width: 330px; }
-.qr .qrtext b { display: block; color: #141413; font-size: 31px; margin-bottom: 6px; }
+/* banner */
+.head { display: flex; justify-content: space-between; align-items: center; gap: 96px;
+  padding: 64px 96px 58px; background: var(--navy); color: #ffffff; border-bottom: 14px solid var(--teal); }
+.head h1 { margin: 0; font-size: 112px; line-height: 1.04; font-weight: 700; letter-spacing: -0.5px;
+  text-wrap: balance; max-width: 2800px; }
+.head .sub { margin: 20px 0 0; font-size: 44px; line-height: 1.25; color: #c9d3e3; max-width: 2800px; }
+.head .authors { margin: 24px 0 0; font-size: 40px; color: #ffffff; font-weight: 500; }
+.qr { display: flex; gap: 30px; align-items: center; flex-shrink: 0; }
+.qr img { width: 236px; height: 236px; display: block; background: #ffffff; padding: 14px; }
+.qr .qrtext { font-size: 28px; line-height: 1.35; color: #c9d3e3; max-width: 340px; text-align: right; }
+.qr .qrtext b { display: block; color: #ffffff; font-size: 32px; margin-bottom: 6px; }
 /* columns */
-.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 80px; }
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 72px;
+  padding: 56px 96px 64px; }
 .col { display: flex; flex-direction: column; gap: 23px; min-height: 0; }
 .col > * { flex-shrink: 0; }
-.kick { font-family: "Space Grotesk", sans-serif; font-size: 27px; font-weight: 600; letter-spacing: 2.5px;
-  text-transform: uppercase; color: #1c5fb0; margin: 0; }
-h2 { margin: 0; font-size: 58px; line-height: 1.06; font-weight: 700; letter-spacing: -0.5px; text-wrap: balance; }
-h3 { margin: 10px 0 0; font-size: 38px; line-height: 1.15; font-weight: 600; }
+.kick { margin: 0; padding: 12px 22px; background: var(--teal); color: #ffffff; font-size: 30px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase; }
+h2 { margin: 4px 0 0; font-size: 54px; line-height: 1.08; font-weight: 700; color: var(--navy); text-wrap: balance; }
+h3 { margin: 12px 0 0; font-size: 38px; line-height: 1.15; font-weight: 700; color: var(--teal-dk);
+  padding-bottom: 6px; border-bottom: 3px solid var(--rule); }
 p { margin: 0; text-wrap: pretty; }
+b { font-weight: 700; }
 .fig { width: 850px; display: block; }
-.cap { font-size: 25px; line-height: 1.38; color: #52514e; text-wrap: pretty; }
-.cap b { color: #141413; font-weight: 600; }
-.rq { display: flex; flex-direction: column; gap: 16px; padding: 30px 34px; background: #eef4fc; }
+.cap { font-size: 25px; line-height: 1.38; color: var(--ink2); text-wrap: pretty; }
+.cap b { color: var(--ink); }
+.rq { display: flex; flex-direction: column; gap: 16px; padding: 28px 32px; background: var(--ochre-lt);
+  border-left: 12px solid var(--ochre); }
 .rq p { font-size: 32px; line-height: 1.36; }
-.rq .tag { font-family: "Space Grotesk", sans-serif; font-weight: 700; color: #1c5fb0; margin-right: 10px; }
+.rq .tag { font-weight: 700; color: var(--ochre); margin-right: 10px; }
 ul.setup { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
-ul.setup li { padding-left: 30px; position: relative; font-size: 28px; line-height: 1.38; }
-ul.setup li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 11px; height: 11px; background: #2a78d6; }
-ul.setup b { font-weight: 600; }
+ul.setup li { padding-left: 32px; position: relative; font-size: 28px; line-height: 1.38; }
+ul.setup li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--teal); }
 table.head1 { border-collapse: collapse; width: 850px; font-size: 29px; }
-table.head1 th { text-align: right; font-weight: 600; font-size: 24px; line-height: 1.2; color: #52514e;
-  padding: 0 10px 12px; border-bottom: 2px solid #141413; vertical-align: bottom; }
-table.head1 th:first-child, table.head1 td:first-child { text-align: left; padding-left: 0; }
-table.head1 td { text-align: right; padding: 9px 10px; border-bottom: 1px solid #d6d5d0; font-variant-numeric: tabular-nums; }
-table.head1 td.hi { font-weight: 700; color: #1c5fb0; }
-table.head1 td small { font-size: 23px; color: #52514e; }
-.eq { font-family: "Space Grotesk", sans-serif; font-size: 33px; font-weight: 600; padding: 20px 26px;
-  border: 2px solid #141413; line-height: 1.3; }
-.eq span { font-family: Inter, sans-serif; font-weight: 400; font-size: 25px; color: #52514e; display: block; margin-top: 6px; }
+table.head1 th { text-align: right; font-weight: 700; font-size: 24px; line-height: 1.2; color: #ffffff;
+  background: var(--navy); padding: 12px 10px; vertical-align: bottom; }
+table.head1 th:first-child, table.head1 td:first-child { text-align: left; padding-left: 14px; }
+table.head1 td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+table.head1 tbody tr:nth-child(even) td { background: #f4f6f9; }
+table.head1 td.hi { font-weight: 700; color: var(--ochre); }
+table.head1 td small { font-size: 23px; color: var(--ink2); }
+.eq { font-size: 34px; font-weight: 700; padding: 20px 26px; background: var(--teal-lt); border-left: 12px solid var(--teal);
+  line-height: 1.3; color: var(--navy); }
+.eq span { font-weight: 400; font-size: 25px; color: var(--ink2); display: block; margin-top: 6px; }
 .var { display: flex; height: 76px; width: 850px; }
-.var div { display: flex; align-items: center; padding-left: 16px; font-size: 26px; font-weight: 600; white-space: nowrap; }
-.var .a { flex: 85 1 0; background: #134684; color: #fff; }
-.var .b { flex: 12 1 0; background: #6ba3e4; color: #141413; }
-.var .c { flex: 3 1 0; background: #cde1f6; padding-left: 0; }
-.varlab { display: flex; width: 850px; font-size: 24px; color: #52514e; }
-.varlab div:nth-child(1) { flex: 85 1 0; }
-.varlab div:nth-child(2) { flex: 15 1 0; text-align: right; }
-.key { display: flex; align-items: center; gap: 6px; font-size: 24px; color: #52514e; flex-wrap: wrap; }
+.var div { display: flex; align-items: center; padding-left: 16px; font-size: 26px; font-weight: 700; white-space: nowrap; }
+.var .a { flex: 85 1 0; background: #004f46; color: #fff; }
+.var .b { flex: 12 1 0; background: #72c4b7; color: var(--ink); }
+.var .c { flex: 3 1 0; background: #ddf4f0; padding-left: 0; }
+.key { display: flex; align-items: center; gap: 6px; font-size: 24px; color: var(--ink2); flex-wrap: wrap; }
 .key i { display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center;
-  font-style: normal; font-size: 21px; color: #141413; }
+  font-style: normal; font-size: 21px; color: var(--ink); }
 .key .lab { margin-right: 10px; }
-.key .u { margin-left: 18px; border-bottom: 3px solid #141413; line-height: 1.1; }
-.take { display: flex; flex-direction: column; gap: 18px; padding: 30px 34px; background: #141413; color: #fcfcfb; margin-top: auto; }
-.take h3 { margin: 0; color: #fcfcfb; }
+.key .u { margin-left: 18px; border-bottom: 3px solid var(--ink); line-height: 1.1; }
+.take { display: flex; flex-direction: column; gap: 18px; padding: 30px 34px; background: var(--teal-lt);
+  border-top: 12px solid var(--teal); margin-top: auto; }
+.take h3 { margin: 0; color: var(--navy); border: 0; padding: 0; font-size: 42px; }
 .take ol { margin: 0; padding: 0; list-style: none; counter-reset: t; display: flex; flex-direction: column; gap: 16px; }
-.take li { counter-increment: t; padding-left: 52px; position: relative; font-size: 29px; line-height: 1.36; }
-.take li::before { content: counter(t); position: absolute; left: 0; top: -2px; font-family: "Space Grotesk", sans-serif;
-  font-weight: 700; font-size: 36px; color: #8eb9eb; }
-.foot { font-size: 22px; line-height: 1.4; color: #52514e; }
+.take li { counter-increment: t; padding-left: 60px; position: relative; font-size: 29px; line-height: 1.36; }
+.take li::before { content: counter(t); position: absolute; left: 0; top: 0; width: 42px; height: 42px;
+  border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 26px;
+  display: flex; align-items: center; justify-content: center; }
+.foot { font-size: 22px; line-height: 1.4; color: var(--ink2); }
 </style>
 </head>
 <body>
@@ -140,9 +143,9 @@ table.head1 td small { font-size: 23px; color: #52514e; }
       </table>
       <p class="cap">Held-out 70% of questions. Repeat runs differ by 2–3%; only the Sum and QA gains held in all three repeats.</p>
       <h3>Why: two numbers explain the speed</h3>
-      <div class="eq">time ≈ 23 ms × verifications + 1.3 ms × draft passes<span>fits every (question, tree) pair on 5 workloads × 13–44 trees, R² ≥ 0.994</span></div>
+      <div class="eq">time ≈ 23 ms × verifications + 1.3 ms × draft passes<span>fits every (question, tree) pair on 5 workloads × 13–44 trees, R² 0.995–0.999</span></div>
       <img class="fig" src="../specdec-bench/results/figures/poster/cost_depth.svg" alt="Stacked bars of verify and draft time per token for HumanEval trees from depth 1 to 20, lowest at 8 by 10">
-      <p class="cap">HumanEval, width 10. Deeper trees accept more per step (τ), so verification per token gets cheaper, but each level adds a draft pass. The total bottoms out at depth 5–8 on every workload; extreme shapes (1 × 80 to 40 × 2) lose 15–60%.</p>
+      <p class="cap">HumanEval, width 10. Deeper trees accept more per step (τ), so verification per token gets cheaper, but each level adds a draft pass. The total bottoms out at depth 5–8 on every workload; extreme shapes (1 × 80 to 40 × 2) lose 15–60%. <b>Stress test:</b> scaling the draft-to-verify cost ratio from 0 to 8× moves the best depth from 20 to 2, yet one tree stays within 3.7% of every workload’s best.</p>
       <h3>Adaptive trees change shape, not speed</h3>
       <img class="fig" src="../specdec-bench/results/figures/poster/widths.svg" alt="Mean nodes per depth: EAGLE-3 widens with depth, TALON starts at 10 and narrows">
       <p class="cap">Mean nodes at each depth. EAGLE-3 starts narrow and widens; TALON starts at 10 and narrows, staying deep on code and short on QA. Held to EAGLE-3’s best depth, TALON reaches 0.96–1.01×.</p>
@@ -158,7 +161,7 @@ table.head1 td small { font-size: 23px; color: #52514e; }
       <div class="var"><div class="a">85% within one response</div><div class="b">12%</div><div class="c"></div></div>
       <p class="cap" style="margin-top:-10px">Variance of drafts accepted per step, all six workloads: 85% within a response, 12% between questions, 3% between workloads.</p>
       <img class="fig" style="width: 826px" src="../specdec-bench/results/figures/poster/steps.svg" alt="Start of a HumanEval answer with each verification step shaded by the number of drafts accepted">
-      <div class="key"><span class="lab">drafts accepted:</span><i style="background:#e6f0fb">0</i><i style="background:#cde1f6">1</i><i style="background:#b0cff1">2</i><i style="background:#8eb9eb">3</i><i style="background:#6ba3e4">4</i><i style="background:#488cdc;color:#fff">5</i><i style="background:#337ed8;color:#fff">6</i><i style="background:#246cc4;color:#fff">7</i><i style="background:#1a59a6;color:#fff">8</i><i style="background:#134684;color:#fff">9</i><span class="u">whole path accepted</span></div>
+      <div class="key"><span class="lab">drafts accepted:</span><i style="background:#ddf4f0">0</i><i style="background:#bbe5dd">1</i><i style="background:#98d5ca">2</i><i style="background:#72c4b7">3</i><i style="background:#4db3a5">4</i><i style="background:#26a091;color:#fff">5</i><i style="background:#0b8d7f;color:#fff">6</i><i style="background:#00786c;color:#fff">7</i><i style="background:#00655a;color:#fff">8</i><i style="background:#004f46;color:#fff">9</i><span class="u">whole path accepted</span></div>
       <p class="cap">One HumanEval answer under EAGLE-3 8 × 10; each box is one verification step. Neighbouring steps are nearly uncorrelated (r = −0.06 to +0.14), so recent steps say little about the next one.</p>
     </section>
 
@@ -177,7 +180,7 @@ table.head1 td small { font-size: 23px; color: #52514e; }
           <li>Speed comes from drafting cost: DFlash beats EAGLE‑3’s chain by 5–12% on five of six workloads (Alpaca −3%), with the same draft length on all six.</li>
         </ol>
       </div>
-      <p class="foot"><b>Next:</b> a drafter-side signal for per-step depth; sampling (T &gt; 0) and larger targets. <b>Refs:</b> EAGLE, EAGLE-3 (Li et al., ICML’24, NeurIPS’25); TALON (arXiv 2601.07353); DFlash (arXiv 2602.06036).</p>
+      <p class="foot"><b>Next:</b> a drafter-side signal for per-step depth; sampling (T &gt; 0) and larger targets. <b>Refs:</b> EAGLE, EAGLE-3 (Li et al., ICML’24, NeurIPS’25); TALON (arXiv 2601.07353); DFlash (Chen et al., ICML’26).</p>
     </section>
 
   </main>

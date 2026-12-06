@@ -43,7 +43,15 @@ python3 scripts/plot_steps.py results/step_log_humaneval_h200 results/step_log_m
 python3 scripts/plot_batch_curve.py results/sglang_h200 results/sglang_bscurve_humaneval_alpaca_h200 \
     --out $F/batch_curve_h200.png
 
+# vLLM (DFlash vs EAGLE-3 chain): VLLM_RESULTS = the dflash branch's vllm-bench/results.
+if [ -n "${VLLM_RESULTS:-}" ]; then
+    python3 scripts/plot_dflash.py "$VLLM_RESULTS" --out $F/dflash_vllm_h200.png
+else
+    echo "VLLM_RESULTS not set: skipping dflash_vllm_h200.png"
+fi
+
+# Report (ACL, ../report/figures): the same data at printed size; reads the CSVs written above.
+python3 scripts/report_figures.py --out ../report/figures
+
 # Poster (40 x 30 in): the same data at printed size. VLLM_RESULTS = the dflash branch's vllm-bench/results.
 python3 scripts/poster_figures.py ${VLLM_RESULTS:+--vllm-results "$VLLM_RESULTS"} --out $F/poster
-python3 scripts/plot_steps.py results/step_log_humaneval_h200 --config eagle3_s9_k10_b60 --show humaneval:23:0 \
-    --cols 56 --lines 9 --font-size 18 --no-key --tight --out $F/poster/steps.png
