@@ -19,13 +19,13 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .poster {
   width: 3840px; height: 2880px; overflow: hidden; position: relative;
   display: flex; flex-direction: column;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); background: #ffffff;
+  font-family: "STIX Two Text", "Times New Roman", Times, serif; color: var(--ink); background: #ffffff;
   font-size: 31px; line-height: 1.42;
 }
 /* banner */
 .head { display: flex; justify-content: space-between; align-items: center; gap: 96px;
   padding: 64px 96px 58px; background: var(--navy); color: #ffffff; border-bottom: 14px solid var(--teal); }
-.head h1 { margin: 0; font-size: 112px; line-height: 1.04; font-weight: 700; letter-spacing: -0.5px;
+.head h1 { margin: 0; font-size: 112px; line-height: 1.04; font-weight: 700;
   text-wrap: balance; max-width: 2800px; }
 .head .sub { margin: 20px 0 0; font-size: 44px; line-height: 1.25; color: #c9d3e3; max-width: 2800px; }
 .head .authors { margin: 24px 0 0; font-size: 40px; color: #ffffff; font-weight: 500; }
@@ -37,8 +37,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   padding: 56px 96px 64px; }
 .col { display: flex; flex-direction: column; gap: 23px; min-height: 0; }
 .col > * { flex-shrink: 0; }
-.kick { margin: 0; padding: 12px 22px; background: var(--teal); color: #ffffff; font-size: 30px; font-weight: 700;
-  letter-spacing: 1.5px; text-transform: uppercase; }
+.kick { margin: 0; padding: 8px 22px; background: var(--teal); color: #ffffff; font-size: 36px; font-weight: 700; }
 h2 { margin: 4px 0 0; font-size: 54px; line-height: 1.08; font-weight: 700; color: var(--navy); text-wrap: balance; }
 h3 { margin: 12px 0 0; font-size: 38px; line-height: 1.15; font-weight: 700; color: var(--teal-dk);
   padding-bottom: 6px; border-bottom: 3px solid var(--rule); }
@@ -48,8 +47,8 @@ b { font-weight: 700; }
 .cap { font-size: 25px; line-height: 1.38; color: var(--ink2); text-wrap: pretty; }
 .cap b { color: var(--ink); }
 .rq { display: flex; flex-direction: column; border: 3px solid var(--navy); background: #ffffff; }
-.rq .rqhead { background: var(--navy); color: #ffffff; font-size: 28px; font-weight: 700; letter-spacing: 1.5px;
-  text-transform: uppercase; padding: 10px 24px; }
+.rq .rqhead { background: var(--navy); color: #ffffff; font-size: 34px; font-weight: 700;
+  padding: 8px 24px; }
 .rq p { font-size: 31px; line-height: 1.36; padding: 18px 24px; display: flex; gap: 18px; align-items: baseline; }
 .rq p + p { border-top: 2px solid var(--rule); }
 .rq .tag { flex-shrink: 0; font-weight: 700; font-size: 26px; color: #ffffff; background: var(--teal);
@@ -80,8 +79,8 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
 .key .lab { margin-right: 10px; }
 .key .u { margin-left: 18px; border-bottom: 3px solid var(--ink); line-height: 1.1; }
 .take { display: flex; flex-direction: column; border: 3px solid var(--navy); background: #ffffff; margin-top: 12px; }
-.take .takehead { background: var(--navy); color: #ffffff; font-size: 28px; font-weight: 700; letter-spacing: 1.5px;
-  text-transform: uppercase; padding: 10px 24px; }
+.take .takehead { background: var(--navy); color: #ffffff; font-size: 34px; font-weight: 700;
+  padding: 8px 24px; }
 .take ol { margin: 0; padding: 20px 24px 22px; list-style: none; counter-reset: t; display: flex; flex-direction: column; gap: 16px; }
 .take li { counter-increment: t; padding-left: 58px; position: relative; font-size: 29px; line-height: 1.36; }
 .take li::before { content: counter(t); position: absolute; left: 0; top: 2px; width: 40px; height: 36px;
@@ -110,7 +109,7 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
     <section class="col">
       <p class="kick">Background</p>
       <h2>A tree of guesses</h2>
-      <p>A small <b>drafter</b> guesses the next tokens; the 8B <b>target</b> checks all guesses in one forward pass and keeps the longest run it agrees with. The output is exactly plain greedy decoding; the speedup comes from accepting <b>τ</b> tokens per pass.</p>
+      <p>A small <b>drafter</b> guesses the next tokens. The 8B <b>target</b> checks all guesses in one forward pass and keeps the longest run it agrees with. The output is exactly plain greedy decoding. The speedup comes from accepting <b>τ</b> tokens per pass.</p>
       <p>A <b>draft tree</b> spends a fixed budget of <b>60 draft tokens</b> per step. <b>Depth</b> is how far ahead it guesses, <b>width</b> how many alternatives per level, and every extra level costs one more drafter pass.</p>
       <img class="fig" src="../specdec-bench/results/figures/poster/trees.svg" alt="Three draft trees of 60 tokens: 4 by 20 wide and shallow, 8 by 10 EAGLE-3 default, 16 by 5 deep and narrow">
       <p class="cap">Three trees of 60 tokens actually verified at the same HumanEval step, drawn on one depth scale.</p>
@@ -121,7 +120,7 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
       </div>
       <h3>Setup</h3>
       <ul class="setup">
-        <li><b>Models:</b> Llama-3.1-8B-Instruct target, EAGLE-3 drafter; greedy decoding, up to 1,024 new tokens; one H200.</li>
+        <li><b>Models:</b> Llama-3.1-8B-Instruct target, EAGLE-3 drafter; greedy decoding, up to 1,024 new tokens; GPU H200.</li>
         <li><b>Workloads</b> (80 questions each): HumanEval (code), GSM8K (math), MT-Bench (dialogue), Alpaca (instructions), CNN/DailyMail (Sum), Natural Questions (QA).</li>
         <li><b>Trees:</b> EAGLE-3’s fixed 8 × 10; TALON, an adaptive tree rebuilt every step (our reimplementation); the best fixed tree per workload, chosen on 30% of questions and scored on the other 70%; up to 44 fixed shapes per workload.</li>
         <li><b>Engines:</b> EAGLE code base for all tree shapes (batch 1); SGLang for batch sizes 1–32; vLLM for DFlash.</li>
@@ -131,7 +130,7 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
 
     <!-- 2: batch 1 -->
     <section class="col">
-      <p class="kick">RQ1 · Workload</p>
+      <p class="kick">Workload (RQ1)</p>
       <h2>One tree fits every workload</h2>
       <table class="head1">
         <thead><tr><th>Workload</th><th>EAGLE-3<br>vs plain</th><th>TALON<br>÷ EAGLE-3</th><th>Best tree per<br>workload ÷ EAGLE-3</th></tr></thead>
@@ -156,7 +155,7 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
 
     <!-- 3: finer-grained -->
     <section class="col">
-      <p class="kick">RQ1 · Finer units</p>
+      <p class="kick">Finer units (RQ1)</p>
       <h2>Finer choices gain only with an oracle</h2>
       <img class="fig" src="../specdec-bench/results/figures/poster/finer.svg" alt="Grouped bars of speed gain per workload: held-out rules gain between minus 1 and plus 2 percent, per-question oracle up to 7 percent, per-step oracle 18 to 23 percent">
       <p class="cap">Solid: rules a system could use, scored on held-out questions. Hatched: oracles that choose after seeing the answer. <b>Sub-types:</b> prompt length, solution steps, MT-Bench category, question word (embedding clusters agree). <b>Per question:</b> best of 13–44 trees. <b>Per step:</b> replay of step logs, depths up to 12.</p>
@@ -170,7 +169,7 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
 
     <!-- 4: RQ2, batch size and DFlash -->
     <section class="col">
-      <p class="kick">RQ2 · What moves the optimum</p>
+      <p class="kick">What moves the optimum (RQ2)</p>
       <h2>Cost moves the best shape</h2>
       <h3>Batch size: verifying stops being free</h3>
       <img class="fig" src="../specdec-bench/results/figures/poster/batch.svg" alt="Speedup against batch size in SGLang: the 60-token default tree falls from about 3x at batch 1 to 0.6x at batch 32, while the 3- and 7-token chains keep about 2x">
@@ -181,13 +180,13 @@ table.head1 td small { font-size: 23px; color: var(--ink2); }
       <div class="take">
         <div class="takehead">Takeaways</div>
         <ol>
-          <li>One tree serves all six workloads: EAGLE‑3’s 8 × 10 is within 5% of the best shape on each.</li>
+          <li>One tree serves all 6 workloads: EAGLE‑3’s 8 × 10 is within 5% of the best shape on each.</li>
           <li>Choosing per sub-type, question or step gains under 3% in practice; the 18–23% headroom needs an oracle.</li>
           <li>Batch size decides the shape: at 32 concurrent requests a 3-token chain (1.81×) beats the default 60-token tree (0.58×).</li>
           <li>Cheaper drafting pays: DFlash beats EAGLE‑3’s chain by 5–12% on five of six workloads.</li>
         </ol>
       </div>
-      <p class="foot"><b>Next:</b> pick the shape from the current batch size; a drafter-side signal for per-step depth; sampling (T &gt; 0) and larger targets. <b>Refs:</b> EAGLE, EAGLE-3 (Li et al., ICML’24, NeurIPS’25); TALON (Liu et al., NeurIPS’26); DFlash (Chen et al., ICML’26).</p>
+      <p class="foot"><b>Next:</b> model how verification cost grows with batch size, to know how far to shorten drafts under load; a drafter-side signal for per-step depth; sampling (T &gt; 0) and larger targets. <b>Refs:</b> EAGLE, EAGLE-3 (Li et al., ICML’24, NeurIPS’25); TALON (Liu et al., NeurIPS’26); DFlash (Chen et al., ICML’26).</p>
     </section>
 
   </main>

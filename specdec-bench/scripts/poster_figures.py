@@ -28,7 +28,7 @@ from plot_trees import find, layout, rows  # noqa: E402
 
 from theme import AXIS, DFLASH, EAGLE, GRID, INK, INK_2, OTHER, RAMP, SERIES, SURFACE, TALON  # noqa: E402
 
-FONT = "Helvetica Neue"
+FONT = "STIX Two Text"
 
 COL = 8.85                     # inches: one poster column
 FS, FS_S, FS_T = 20, 17, 21    # labels, ticks/annotations, panel titles
