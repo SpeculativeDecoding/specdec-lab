@@ -25,19 +25,13 @@ Tree Shape, Drafting Cost and Batch Size in Speculative Decoding}
 \maketitle
 
 \begin{abstract}
-Speculative decoding speeds up LLM inference by letting a small drafter propose short candidate sequence of tokens that the target model verifies in one forward pass without sacrificing output quality. Recent advances in speculative decoding have shifted from sequential chain-based drafting to tree structured generation, where the draft model constructs a tree of candidate tokens to explore multiple possible drafts in parallel. With a fixed number of tokens verified per step, the tree can be deep and narrow or shallow and wide. Recent adaptive methods reshape it at every step from the drafter's confidence. 
+Speculative decoding uses a small draft LM to propose short candidate sequence of tokens that the target LM verifies in one forward pass, thus accelerating inference without costing accuracy. Recent advances shifted from sequential chain-based drafting to tree structured generation, where the drafter constructs a tree of candidate tokens to explore multiple possible candidate sequences in parallel. With a fixed number of tokens verified per step, the tree can be deep and narrow or shallow and wide. Recent adaptive methods reshape it at every step from the drafter's confidence. 
 
-We ask whether the tree shape depends on the workload, or on finer units (a sub-type, a question, a single step). If not, what does move it. 
+Our question is: \textit{should the tree shape depend on the workload? If not, what else (sub-type, question, or single step)}?
 
-With Llama-3.1-8B-Instruct and EAGLE-3 drafters (EAGLE3-LLaMA3.1-Instruct, 0.4B) on 6 workloads, in 3 inference stacks on H200 GPUs, the default 8\x10 tree is already the fastest fixed tree on 4 workloads at batch size~1. A shallower tree gains only 4-5\% on summarization and QA, as much as the adaptive method TALON. 
+With Llama-3.1-8B-Instruct as target model and EAGLE3-LLaMA3.1-0.4B-Instruct as draft models. Across six workloads and three inference frameworks on H200 GPUs, the default 8\x10 tree is already the fastest fixed tree on most workloads. A shallower tree gains only 4-5\% on summarization and QA, as much as the adaptive method TALON, and an oracle picking the best tree gains 1.5-7.2\%. Moreover, the number of accepted tokens changes every verification step and exhibits no inter-step predictability. 
 
-An oracle that picks the best tree for every question gains 1.5-7.2\%. The number of accepted draft tokens changes from step to step, and the previous step does not predict the next. 
-
-A simple cost model (23\,ms per verification step + 1.3\,ms per draft pass) explains it. Near the best tree, speed barely changes with shape. The cost of verifying and drafting, not the kind of text, decides the best tree.
-
-At batch size 32, a 60-token tree is slower than no speculation (0.58×) while a 3-token chain is still 1.81× faster. 
-
-DFlash, which drafts all its tokens in one pass, beats EAGLE-3 by 5–12\% on 5 workloads only because its drafting is cheaper.
+We explain with a simple cost model. Near the best tree, speed(output tokens the model generates per second) barely changes with shape. The cost of verifying and drafting, not the kind of text, decides the best tree. At batch size 32, a 60-token tree is slower than no speculation (0.58×) while a 3-token chain is still 1.81× faster.DFlash, a diffusion-based drafter that drafts all its tokens in one pass, beats EAGLE-3 by 5–12\% on 5 workloads only because its drafting is cheaper.
 
 Code and results: \url{https://github.com/SpeculativeDecoding/specdec-lab}.\footnote{Overleaf
 project: \overleaflink.}
@@ -45,32 +39,42 @@ project: \overleaflink.}
 
 \section{Introduction}
 
-LLMs generate one token per forward pass, and at small batch sizes each pass is limited by memory bandwidth rather than compute. Speculative decoding \citep{stern2018blockwise,leviathan2023fast,chen2023accelerating} uses that idle compute. A cheap drafter model proposes several tokens, the target model scores all of them in one pass, and the longest prefix that the target agrees with is kept. With greedy decoding the output is unchanged. Tree drafting \citep{miao2024specinfer,cai2024medusa,li2024eagle2} proposes several alternatives per position, so one wrong guess does not end the step.
+LLMs generate one token per forward pass, and at small batch sizes each pass is limited by memory bandwidth rather than compute. Speculative decoding \citep{stern2018blockwise,leviathan2023fast,chen2023accelerating} uses that idle compute. A small draft model proposes several tokens, the target model scores all of them in one pass, and the longest prefix that the target agrees with is kept. With greedy decoding the output is unchanged. Tree drafting \citep{miao2024specinfer,cai2024medusa,li2024eagle2} proposes several alternatives per position, so one wrong guess does not end the step.
 
-A fixed budget of tokens verified per step can be spent on a deep, narrow tree (a few long guesses) or a shallow, wide one (many short alternatives). This project was motivated by a simple idea: if different workloads are predictable in different ways, each should be served by a draft tree of a different shape.
+A fixed budget of tokens verified per step can be spent on a deep, narrow tree (a few long guesses) or a shallow, wide one (many short alternatives). This project was motivated by a simple idea: \textit{if different workloads are predictable in different ways, each should be served by a draft tree of a different shape.}
 
 Our proposal hypothesized that predictable text such as code favours deep trees and unpredictable text such as open-domain QA favours wide ones. So the shape should be chosen per workload. Recent work goes further and reshapes the tree at every step from the drafter's confidence \citep{liu2026talon}. We test how much of either is needed, and what decides the shape instead:
 
 \begin{itemize}\itemsep0pt
 \item \textbf{RQ1:} With 60 draft tokens verified per step, does the fastest tree shape depend on the workload, or on finer units: sub-type, question or single step?
-\item \textbf{RQ2:} If not on the content, what does move the fastest shape? We test the 2 terms of a fitted cost model: the cost of verification(which grows with batch size) and the cost of
-drafting(which a parallel drafter removes).
+\item \textbf{RQ2:} If the workload does not decide the best tree shape, what does? We test the two terms of a fitted cost model: the cost of verification, which grows with batch size, and the cost of drafting, which a parallel drafter makes nearly independent of draft length.
 \end{itemize}
 
-\noindent Our contributions are: \\
-(i)~a matched-budget comparison of more than 40 fixed tree shapes, a per-workload tree chosen offline, and our reimplementation of TALON, on 6 workloads (\S\ref{sec:rq1}); \\
-(ii)~upper bounds and held-out selectors for choosing the tree per sub-type, per question and per step(\S\ref{sec:finer}); \\
-(iii)~a two-term cost model that predicts per-answer time with $R^2>0.99$ and explains why the speed curve is flat (\S\ref{sec:cost}); and \\
-(iv)~measurements of how batch size (SGLang, vLLM) and a parallel drafter (DFlash on vLLM) move the optimum (\S\ref{sec:rq2}). \\
+Our contributions are: \\
+\begin{itemize}\itemsep0pt
+\item a matched-budget comparison of more than 40 static tree shapes, a per-workload tree chosen offline, and our reimplementation of TALON, on 6 workloads (\S\ref{sec:rq1})
+\item upper bounds and held-out selectors for choosing the tree per sub-type, per question and per step (\S\ref{sec:finer})
+\item a two-term cost model that predicts the time of each answer with $R^2>0.99$
+(coefficient of determination) and explains why throughput barely changes near the
+best tree shape (\S\ref{sec:cost})
+\item measurements of how batch size (SGLang, vLLM) and a parallel drafter (DFlash on vLLM) move the optimum (\S\ref{sec:rq2})
+\end{itemize}
 
-The answer to RQ1 is a careful null result: the content barely matters at batch size~1. \\
-
-The answer to RQ2 is that both cost terms move the optimum far more than any content feature.
+Our findings can be summarized as below:
+\begin{itemize}\itemsep0pt
+\item \textbf{RQ1:} The answer is a careful null result: the workload type barely matters at batch size~1.One tree shape works about equally well for every kind of text.
+\item \textbf{RQ2:} Both drafting and verification cost terms move the optimum far more than any content feature. What decides the best tree shape is how expensive it is to check and to draft tokens, not what kind of text is being written
+\end{itemize}
 
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Speculative and tree decoding} A small model drafts tokens and the large model checks them in one pass \citep{stern2018blockwise,leviathan2023fast,chen2023accelerating}. SpecInfer\citep{miao2024specinfer} and Medusa \citep{cai2024medusa} check a tree of guesses instead of a single chain. The EAGLE drafters \citep{li2024eagle,li2024eagle2,li2025eagle3} draft from the large model's hidden states; EAGLE-3, our baseline, is the strongest one available for our model.
+\paragraph{Speculative and tree decoding} A cheap drafter proposes tokens and the target
+model checks them in one forward pass \citep{stern2018blockwise,leviathan2023fast,chen2023accelerating}.
+SpecInfer~\citep{miao2024specinfer} and Medusa~\citep{cai2024medusa} check a tree of guesses
+instead of a single chain. The EAGLE drafters \citep{li2024eagle2,li2024eagle,li2025eagle3}
+draft from the target model's hidden states; EAGLE-3, our baseline, is the latest of them, has an
+official checkpoint for our target model, and is the baseline of TALON \citep{liu2026talon}.
 
 \paragraph{Choosing the tree shape} Sequoia \citep{chen2024sequoia} picks one tree offline for the hardware. OPT-Tree \citep{wang2025opttree} and TALON \citep{liu2026talon} reshape the tree at every step; TALON makes it deep when the drafter is confident and wide when it is not. SpecDec++ \citep{huang2025specdecpp} learns when to stop a chain, and TETRIS \citep{wu2025tetris} shares the
 draft budget across a batch. None of these measures how much choosing the tree per workload, question or step can gain over the best fixed tree, or compares that with the effect of batch size.
@@ -162,7 +166,7 @@ We compare:
 \item \textbf{EAGLE-3}: the default 8\x10 tree for every workload.
 \item \textbf{Fixed shapes}: a depth grid at width 10 ($D\in\{1,2,4,6,8,12,20\}$); a sweep at $D\cdot K=80$ from 1\x80 to 40\x2; a few other widths; and 24 templates that fix the number of verified nodes at each depth.
 \item \textbf{TALON}: our implementation of the paper's Algorithm~2 as a drop-in replacement for
-EAGLE-3's tree builder ($N=60$, $\mu=0.03$, $K=10$ root children). We also ported its rules into
+EAGLE-3's tree builder ($N=60$ (tokens the target model actually checks), $\mu=0.03$, $K=10$ root children). We also ported its rules into
 SGLang (``TALON-S''), where the fixed-shape CUDA graph lets it choose which nodes to keep but not
 skip draft passes.
 \item \textbf{Ours}: one fixed tree per workload, the fastest of all fixed shapes run on that workload on the calibration split, scored on the test split. This is the per-workload choice of our hypothesis, made offline and with no per-step logic.
