@@ -1,0 +1,17 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Speculative and tree decoding.} A cheap drafter proposes tokens and the target
+model checks them in one forward pass \citep{stern2018blockwise,leviathan2023fast,chen2023accelerating}.
+SpecInfer~\citep{miao2024specinfer} and Medusa~\citep{cai2024medusa} check a tree of guesses
+instead of a single chain. The EAGLE drafters \citep{li2024eagle2,li2024eagle,li2025eagle3}
+draft from the target model's hidden states; EAGLE-3, our baseline, is the latest of them, has an
+official checkpoint for our target model, and is the baseline of TALON \citep{liu2026talon}.
+
+\paragraph{Choosing the tree shape.} Sequoia \citep{chen2024sequoia} picks one tree offline for the hardware. OPT-Tree \citep{wang2025opttree} and TALON \citep{liu2026talon} reshape the tree at every step; TALON makes it deep when the drafter is confident and wide when it is not. SpecDec++ \citep{huang2025specdecpp} learns when to stop a chain, and TETRIS \citep{wu2025tetris} shares the
+draft budget across a batch. None of these studies measures how much can be gained by choosing the tree per workload, question or step over the best fixed tree, or compares that with the effect of batch size.
+
+\paragraph{Cheaper drafting.} DFlash \citep{chen2026dflash} drafts a whole block in one pass; PRISM \citep{wang2026prism} lets the drafter grow larger without making each draft pass slower.
+
+\paragraph{What is new here?} We compare tree shapes at a fixed budget on 6 workloads, bound the gain of any per-question, per-sub-type or per-step choice, and reproduce TALON independently. We show
+that batch size and drafter cost move the best tree more than the workload does.

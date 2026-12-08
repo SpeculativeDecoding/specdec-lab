@@ -1,0 +1,175 @@
+\section{Data}
+\label{sec:data}
+
+\paragraph{Workloads.} We evaluate six workloads provided in the EAGLE repository, following the Spec-Bench evaluation suite \citep{xia2024specbench}:
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item HumanEval \citep{chen2021humaneval}: code
+\item GSM8K
+\citep{cobbe2021gsm8k}: math
+\item MT-Bench \citep{zheng2023mtbench}: two-turn dialogue
+\item Alpaca \citep{taori2023alpaca}: instructions
+\item CNN/DailyMail \citep{nallapati2016cnndm}: summarization
+\item Natural Questions \citep{kwiatkowski2019nq}: question answering
+\end{itemize}
+
+\begin{comment}
+The answers are those of plain greedy decoding, which every lossless method reproduces, so they are also the text that the drafter must predict.
+Table~\ref{tab:data} summarizes their sizes and lengths.
+The workloads differ sharply: Alpaca and QA questions consist of one short sentence (about 9 words), Summary prompts are news articles (571 words on average), and answers range from short factual replies (QA, median 139 tokens) to long dialogue turns (MT-Bench, 395).
+\end{comment}
+
+%We use the outputs of plain greedy decoding as reference answers, as lossless speculative decoding must reproduce these outputs. 
+Table~\ref{tab:data} summarizes the characteristics of the six workloads, which exhibit substantial diversity in both prompt and response lengths. For instance, Alpaca and QA contain short prompts ($\approx$9 words), whereas Summary contains long articles ($\approx$571 words). Response lengths also vary considerably, ranging from short factual answers in QA ($\approx$139 tokens) to longer dialogue responses in MT-Bench ($\approx$395 tokens). This diversity allows us to evaluate whether different workload characteristics favor different draft tree shapes.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Question} & \multicolumn{1}{c}{Prompt} & \multicolumn{3}{c}{Answer} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-5}\cmidrule(l){6-8}
+Workload & Turns & words & sent. & tok.\ (max) & tok. & words & sent. \\
+\midrule
+HumanEval & 80 & 74.6 & 410 & 275 (532) & 357 & 17.3k & 1,049 \\
+GSM8K & 80 & 44.8 & 279 & 193 (256) & 192 & 11.0k & 786 \\
+MT-Bench & 160 & 33.5 & 389 & 410 (1,381) & 395 & 44.4k & 3,197 \\
+Alpaca & 80 & 9.5 & 82 & 147 (154) & 222 & 13.6k & 1,140 \\
+Summary & 80 & 571.1 & 2,044 & 853 (1,557) & 266 & 17.0k & 817 \\
+QA & 80 & 9.1 & 80 & 147 (154) & 187 & 11.6k & 654 \\
+\midrule
+Total & 560 & -- & 3,284 & 195k & 161k & 114.9k & 7,643 \\
+\bottomrule
+\end{tabular}}
+\caption{
+Statistics of the six evaluated workloads (80 questions each). sent.: sentences; tok.: tokens; max: maximum token count.
+%The six workloads (80 questions each). Question words: mean per turn; sentences (split after ``.'', ``!'', ``?'' and at blank lines): totals. Prompt: mean (max) Llama-3 tokens per turn, including the chat template (about 135 tokens). Answer (plain greedy decoding, at most 1,024 new tokens): mean tokens per turn, total words and sentences. The total row sums tokens.
+}
+\label{tab:data}
+\end{table}
+
+\paragraph{Metadata used for sub-types.} We use MT-Bench's eight categories, the number of calculation
+steps in GSM8K's reference solution, the question word for QA (who, when, where, what/which,
+other), and prompt-length thirds for HumanEval and Summary. We also cluster prompt embeddings
+(all-MiniLM-L6-v2, \citealp{reimers2019sbert,wang2020minilm}; $k$-means, $k=2$--5).
+
+\paragraph{Data splits.} We select configurations using a fixed 30\% calibration split and evaluate them on the remaining 70\% held-out test split. The split is determined by hashing question IDs.
+
+\paragraph{Derived data: step logs.} For \S\ref{sec:finer}, we re-ran four configurations on all six workloads with per-step logging. We recorded the number of accepted draft tokens at every verification step. Accepted lengths plus one per step sum exactly to the generated tokens in every answer. 
+%Logging did not change speed measurably.
+
+\section{Approach}
+\label{sec:approach}
+
+\subsection{Models and inference stacks}
+
+We use Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} as the target model with greedy decoding and a maximum generation length of 1,024 tokens. All experiments are conducted on a single NVIDIA H200 GPU using three inference frameworks:
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{EAGLE reference code:} Evaluates static tree shapes and TALON using EAGLE3-LLaMA3.1-0.4B-Instruct as the drafter model with batch size 1.
+\item \textbf{SGLang:} Evaluates the impact of batch size (1--32) on speculative decoding performance across different tree shapes and token budgets (16, 32, and 60).
+\item \textbf{vLLM:} Evaluates the impact of drafting cost by comparing EAGLE-3 and DFlash across different draft lengths and batch sizes (1--32). %We measure drafting and verification latency separately using CUDA events.
+\end{itemize}
+
+\begin{comment}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{EAGLE reference code:} (fp16, batch size 1) with the official EAGLE-3 drafter
+\texttt{yuhuili/\allowbreak EAGLE3-\allowbreak LLaMA3.1-\allowbreak Instruct-8B}: every tree-shape experiment and TALON.
+\item \textbf{SGLang:} V0.5.22 \citep{zheng2024sglang} with \texttt{lmsys/\allowbreak sglang-\allowbreak EAGLE3-\allowbreak LLaMA3.1-\allowbreak Instruct-8B},
+at batch sizes 1--32: plain decoding, chains of 3 and 7 draft tokens, and depth\x width splits at budgets 16, 32 and 60.
+\item \textbf{vLLM:} 0.34 \citep{kwon2023vllm} (bf16) at batch sizes 1--32: EAGLE-3 drafting a chain of $k\in\{1,\dots,9\}$ tokens against DFlash \citep{chen2026dflash}
+(\texttt{z-lab/\allowbreak LLaMA3.1-\allowbreak 8B-\allowbreak Instruct-\allowbreak DFlash-\allowbreak UltraChat}, $k\in\{3,5,7,9\}$). A plugin times the drafting and verification of every decode step with CUDA events.
+\end{itemize}
+
+\end{comment}
+
+% A run is one configuration on one workload at one batch size.
+
+\subsection{Tree shapes and methods}
+
+EAGLE-3's tree has three key parameters: 
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Depth ($D$): the number of drafting rounds
+\item Top-$K$ ($K$): the number of children per node and nodes expanded per round
+\item Budget ($N$): the number of tokens verified per step, including the root.
+\end{itemize}
+
+Following TALON, we fix $N=60$ and denote tree shapes as $D\x K$. A depth of $D$ corresponds to $D+1$ drafting passes. Note that $D$ and $K$ only constrain the tree shape; the actual tree consists of the most probable draft tokens across all layers, and the accepted sequence corresponds to the longest path that agrees with the target model's predictions.
+
+Based on this, we compare:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{EAGLE-3:} The default 8\x10 tree.
+% \item \textbf{Fixed shapes:} A depth grid at width 10 ($D\in\{1,2,4,6,8,12,20\}$); a sweep at $D\cdot K=80$ from 1\x80 to 40\x2; a few other widths; and 24 templates that fix the number of verified nodes at each depth.
+\item \textbf{Various fixed shapes:} We explore (a) different depths ($D\in\ {1,2,4,6,8,12,20}$) with a fixed width ($K=10$); (b) different depth--width combinations with $D\cdot K=80$ (from 1\x80 to 40\x2); and (c) additional widths and 24 predefined tree templates that specify the number of verified nodes at each depth.
+\item \textbf{TALON:} We implement TALON's adaptive tree construction algorithm within EAGLE-3 using the original hyperparameters ($N=60$, $\mu=0.03$, $K=10$). We also implement TALON in SGLang (TALON-S), where fixed-shape CUDA graphs allow adaptive node selection but prevent skipping drafting passes.
+\item \textbf{Ours:} The workload's fastest fixed tree shape selected through offline evaluation across the calibration split.
+%, scored on the test split. This is the per-workload choice of our hypothesis, made offline and with no per-step logic.
+\end{itemize}
+
+\subsection{Metrics}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{Speedup:} The ratio of throughput (generated tokens per second) to that of plain greedy decoding of the target alone, run on the same model load.
+\item \textbf{\taum:} The mean number of tokens produced per verification step, including the one the target adds itself.
+\item \textbf{$\delta$:} The number of drafter passes per step.
+\end{itemize}
+
+We compare each method with EAGLE-3 on the same test questions and report 95\% confidence intervals, computed by resampling those questions.% (paired bootstrap).
+
+\subsection{Cost model}
+\label{sec:costmodel}
+
+At batch size 1 in the EAGLE code, one verification pass of the target costs about as much as one
+step of plain decoding, and one drafter pass costs a small, fixed amount. We therefore model the
+wall time of answer $q$ under shape $s$ as
+\begin{equation}
+t(q,s) = a\,V(q,s) + b\,P(q,s) + c ,
+\label{eq:cost}
+\end{equation}
+where $V$ is the number of verification steps, $P$ is the number of draft passes and $c$ is a fixed cost
+per answer (mainly prefill). We fit $a$, $b$ and $c$ per workload by least squares over every (question, shape) pair. At
+$T=0$, $V$ and $P$ are deterministic, so the model lets us score any assignment of trees to questions
+or steps without the 2--3\% timing noise of single runs. Per generated token, Eq.~\ref{eq:cost} reads
+$a/\tau + b\,\delta/\tau$: deeper trees raise \taum\ and cut verification time per token, but each
+layer adds a draft pass.
+
+\subsection{Finer-grained selectors}
+
+To investigate RQ1 at a finer granularity than workload type, we use Eq.~\ref{eq:cost} to estimate the potential performance gains from selecting tree shapes per workload sub-type, question, or verification step:
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{Per question:} An \emph{oracle} gives every question its own fastest tree, chosen after seeing the results. No per-question method can beat it.
+\item \textbf{Per sub-type or cluster:} Each question gets the tree that is fastest on the rest of
+its group (leave-one-out), compared with 1,000 random groupings of the same sizes.
+\item \textbf{Per step (variation):} From the step logs we measure how much the accepted length varies within a response compared with its variation between questions and workloads, and how well one step predicts the next (lag-1 correlation).
+\item \textbf{Per step (depth replay):} If a step accepted $m$ drafts under the deepest logged tree (12\x10), a tree of depth $d$ would have accepted $\min(m,d)$ at cost $a+b\,d$. This lets us test rules that pick $d$ from the previous step or the position in the response (fitted on the
+calibration split, scored on the test split), and a \emph{clairvoyant} rule that always picks the
+depth the step will accept, an upper bound for any per-step method.
+\end{itemize}
+
+\subsection{Validity}
+
+Four checks support the measurements:
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{Baseline fidelity:} Our \taum\ for EAGLE-3 and TALON
+matches the TALON paper's Llama-3-8B row within 0.1 on five workloads, so we build the same trees as the paper.
+\item \textbf{Losslessness:} Every answer that
+differs from plain decoding was traced to its first differing token; all are fp16 near-ties (logits
+within 0.25) or, on MT-Bench, second turns inheriting a first-turn difference.
+\item \textbf{Repeatability:} The headline configurations were run three times; \taum\ is identical and speed
+varies by 2--3\%, so we treat differences below 3\% as ties.
+\item \textbf{Held-out evaluation:} Every
+selector that is fitted to data is scored on questions it was not fitted on.
+\end{itemize}

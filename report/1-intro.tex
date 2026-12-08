@@ -1,0 +1,37 @@
+\section{Introduction}
+
+LLMs generate one token per forward pass, and at small batch sizes each pass is limited by memory bandwidth rather than compute. Speculative decoding \citep{stern2018blockwise,leviathan2023fast,chen2023accelerating} uses that idle compute. A small draft model proposes several tokens, the target model scores all of them in one pass, and the longest prefix with which the target agrees is kept. With greedy decoding, the output is unchanged. Tree drafting \citep{miao2024specinfer,cai2024medusa,li2024eagle2} proposes several alternatives per position, so one wrong guess does not end the step.
+
+A fixed budget of tokens verified per step can be spent on a deep, narrow tree (a few long guesses) or a shallow, wide one (many short alternatives). This project was motivated by a simple idea: \textit{for different workloads that exhibit distinct characteristics, wouldn't they prefer different tree shapes?}
+
+Our proposal hypothesized that more standardized tasks, such as coding, favors deep trees, whereas more creative tasks, such as open-domain question answering, prefers wide trees. Hence, our hypothesis concluded that the shape should be selected according to the workload. Meanwhile, we also found that a recent work that reshapes the tree at every step based on the drafter's confidence \citep{liu2026talon}. Therefore, we ask two questions:
+
+\begin{comment}
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{Q1:} Under a fixed number of draft tokens verified per step, does the fastest tree shape depend on the workload or on finer-grained units like sub-type, question, and single step?
+\item \textbf{Q2:} If the workload does not decide the best tree shape, what does? We test the two terms of a fitted cost model: the cost of verification, which grows with batch size, and the cost of drafting, which a parallel drafter makes nearly independent of draft length.
+\end{itemize}
+\end{comment}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{Q1:} To what extent does the optimal draft tree shape depend on the workload?
+\item \textbf{Q2:} How do system-level factors, specifically verification and drafting costs, influence the optimal draft tree shape?
+\end{itemize}
+
+To answer these questions, we made the following efforts:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Matched-budget comparison of 44 static tree shapes, offline selection of per-workload trees, and implementation of TALON (\S\ref{sec:rq1}).
+\item Upper bounds and held-out selectors for choosing the tree per sub-type, per question, and per step (\S\ref{sec:finer}).
+\item A two-term cost model that predicts the time for each answer  and explains why throughput barely changes near the best tree shape (\S\ref{sec:cost}).
+\item Measurements of how batch size and parallel drafter move the optimum (\S\ref{sec:rq2}).
+\end{itemize}
+
+Throughout these efforts, below are our final answers:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{A1:} The optimal draft tree shape is largely independent of workload characteristics. A single fixed tree achieves near-optimal performance across all evaluated workloads.
+\item \textbf{A2:} System-level factors, specifically verification and drafting costs, have a substantially greater impact on the optimal tree shape than workload characteristics. Higher verification costs favor shorter drafts, while lower drafting costs favor longer drafts.
+\end{itemize}

@@ -1,0 +1,176 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Workload-specific tree selection}
+\label{sec:rq1}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}\toprule
+& \multicolumn{2}{c}{Ours} & TALON \\
+\cmidrule(lr){2-3}\cmidrule(l){4-4}
+Workload & Tree shape & Speedup & Speedup \\
+\midrule
+HumanEval & 8\x10 & 1.00 & 0.99 \\
+GSM8K     & 8\x10 & 1.00 & 1.01 \\
+MT-Bench  & 8\x10 & 1.00 & 1.01 \\
+Alpaca    & 8\x10 & 1.00 & 0.99 \\
+Summary   & 6\x10 & \textbf{1.04} & \textbf{1.04} \\
+QA        & 6\x10 & \textbf{1.05} & \textbf{1.07} \\
+\bottomrule
+\end{tabular*}
+\caption{Comparison of EAGLE-3 with default 8\x10 tree, our workload-specific tree with shape chosen from offline calibration, and TALON with adaptive tree.}
+\label{tab:headline}
+\end{table}
+
+\paragraph{Workload-specific tree yields marginal gains.} Table~\ref{tab:headline} compares the throughput of EAGLE-3's default tree, workload-specific fixed trees (Ours), and TALON's adaptive trees. Ours chooses the same 8\x10 tree as EAGLE-3 for HumanEval, GSM8K, MT-Bench, and Alpaca; all EAGLE-3, Ours, and TALON show near identical performance for these workloads. Only Summary and QA workloads favor a shallower tree (6\x10), outperforming 4--5\% over EAGLE-3. These results suggest that a single fixed tree achieves near-optimal performance across diverse workloads, leaving limited room for workload-specific or adaptive tree selection.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{\taum} & \multicolumn{2}{c}{$\delta$} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Workload & EAGLE-3 & TALON & EAGLE-3 & TALON \\
+\midrule
+HumanEval & 7.05 & 7.21 & 9.2 & \textbf{8.6} \\
+GSM8K     & 6.36 & \textbf{6.15} & 9.3 & \textbf{7.2} \\
+MT-Bench  & 6.52 & \textbf{6.33} & 9.2 & \textbf{7.1} \\
+Alpaca    & 6.98 & \textbf{6.46} & 9.3 & \textbf{6.7} \\
+Summary   & 5.48 & \textbf{5.23} & 9.2 & \textbf{6.1} \\
+QA        & 5.38 & \textbf{5.14} & 9.3 & \textbf{5.8} \\
+\bottomrule
+\end{tabular*}
+\caption{Comparison of EAGLE-3 and TALON in token acceptance ($\tau$) and drafting passes ($\delta$) per verification step.}
+\label{tab:draft_efficiency}
+\end{table}
+
+\paragraph{Higher token acceptance does not necessarily improve throughput.} Table~\ref{tab:draft_efficiency} shows that TALON trades token acceptance for reduced drafting overhead. Except for HumanEval, TALON generates fewer tokens per verification step ($\tau$) than EAGLE-3. However, it requires 0.6--3.5 fewer drafting passes ($\delta$) across all workloads. Despite generating fewer tokens per step, TALON achieves comparable or higher throughput by reducing the execution time of each step. These results suggest that optimizing tree shape requires balancing token acceptance against drafting cost rather than maximizing token acceptance alone.
+
+\paragraph{Throughput is insensitive to moderate changes in tree shape near the optimum.} Our additional fixed-tree experiments show that, at $D\cdot K=80$, the 5\x16, 8\x10, and 10\x8 configurations perform within 8\% of each other across all workloads. In contrast, excessively shallow (1\x80) and deep (40\x2) trees reduce throughput by 27--44\% and 54--61\%, respectively, relative to the default tree. Furthermore, varying width at a fixed depth results in throughput differences of only 3--4\%, whereas varying depth results in differences of 20--35\%. 
+%None of the 24 predefined tree templates outperforms the default tree. 
+These results indicate that depth is more influential than width, but moderate variations in tree shape around the optimum have limited impact on throughput.
+
+%\paragraph{Comparison with the original TALON results.} We reproduce the original paper's \taum\ for both EAGLE-3 and TALON, as well as TALON's throughput gains on QA and Summary, but not its reported 3--5\% gains on the remaining workloads. Our EAGLE-3 baseline achieves a higher speedup over plain decoding (4.42\x\ vs.\ 4.05\x\ on HumanEval at comparable \taum), suggesting a smaller relative benefit from reducing drafting passes.
+
+\noindent\textbf{Takeaway.} Workload characteristics have limited impact on the optimal draft tree shape at batch size 1. Instead, our results suggest that the trade-off between token acceptance and drafting cost is more important, which we investigate through a cost model in the following section.
+
+
+
+
+
+\subsection{Understanding the optimal tree shape}
+\label{sec:cost}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/cost_model_h200.pdf}
+\caption{Cost model evaluation at batch size 1. Left: measured versus predicted execution time across workloads and tree configurations. Right: breakdown of decoding time per generated token into verification and drafting costs for HumanEval at a fixed tree width ($K=10$). The black line represents measured decoding time.}
+\label{fig:cost}
+\end{figure*}
+
+\paragraph{The cost model accurately predicts performance across workloads.} Figure~\ref{fig:cost} (left) compares the execution time predicted by Eq.~\ref{eq:cost} against the measured execution time across all evaluated workloads and fixed tree configurations. The model achieves $R^2$ values of 0.995--0.999 and median absolute percentage errors of 0.8--2.0\%. Furthermore, the fitted cost coefficients are nearly identical across workloads: $a=23.2$--$24.0$\,ms per verification step and $b=1.31$--$1.34$\,ms per drafting pass. Thus, workload characteristics primarily affect performance through token acceptance rather than the cost of individual verification or drafting passes.
+
+\paragraph{The optimal tree depth balances verification and drafting costs.} Figure~\ref{fig:cost} (right) illustrates this trade-off by decomposing the decoding time per generated token into verification cost ($a/\tau$) and drafting cost ($b\delta/\tau$). Increasing tree depth generates more tokens per verification step, amortizing the verification cost over more tokens. However, deeper trees require additional drafting passes, while the improvement in token acceptance gradually diminishes. For example, increasing depth from 6 to 8 improves \taum\ by approximately 6\% per additional layer on HumanEval, whereas increasing depth from 8 to 12 improves it by only 2\% per layer. These competing effects result in similar decoding times across tree depths of 6--12, explaining why moderate variations in tree shape yield marginal performance gains (\S\ref{sec:rq1}).
+
+\paragraph{System-level costs have a greater impact on the optimal tree shape.} To investigate the sensitivity of the optimal tree shape to system-level costs, we vary the relative drafting cost ($b/a$) from 0 to 8 times its fitted value while keeping token acceptance unchanged. As the relative drafting cost increases, the optimal depth at a fixed width ($K=10$) decreases from 20 to 2, and the default 8\x10 tree incurs up to a 41\% throughput loss. However, for each cost ratio, a single common tree achieves throughput within 3.7\% of the workload-specific optimal trees across all workloads. This suggests that the optimal tree shape is substantially more sensitive to the relative costs of verification and drafting than to workload characteristics.
+
+\noindent\textbf{Takeaway.} The cost model explains the marginal benefits of workload-specific tree selection and suggests that optimizing tree shape should primarily account for system-level factors that affect verification and drafting costs.
+
+
+
+
+
+\subsection{Finer-grained tree selection}
+\label{sec:finer}
+
+Although workload-level tree selection, which chooses a tree per workload, has shown insignificant performance benefits (\S\ref{sec:rq1}--\ref{sec:cost}), we further investigate the impact as the selection granularity becomes finer:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item Sub-type-level: Tree per category within a workload (e.g., coding questions in MT-Bench).
+\item Question-level: Tree per individual question.
+\item Step-level: A potentially different tree at every verification step within a response.
+\end{itemize}
+
+% Although workload-specific tree selection yields marginal performance gains (\S\ref{sec:rq1}), finer-grained variations in token predictability may favor different tree shapes. We investigate whether selecting trees per workload sub-type, question, or verification step can improve throughput over the best fixed tree for each workload. We estimate the performance gains using the cost model in Eq.~\ref{eq:cost}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Question-level} & \multicolumn{4}{c}{Step-level} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-7}
+Workload & Oracle & Group & Within & Lag-1 & Policy & Oracle \\
+\midrule
+HumanEval & +1.5 & +0.1 & 92\% & +0.11 & 0.0 & +19 \\
+GSM8K     & +3.0 & +0.3 & 94\% & $-$0.06 & +0.4 & +19 \\
+MT-Bench  & +3.1 & +1.2 & 86\% & +0.09 & $-$0.7 & +20 \\
+Alpaca    & --   & --   & 85\% & +0.01 & +0.5 & +18 \\
+Summary   & +2.0 & 0.0  & 96\% & $-$0.01 & +1.1 & +20 \\
+QA        & +7.2 & $-$0.3 & 74\% & +0.03 & +2.8 & +23 \\
+\bottomrule
+\end{tabular}}
+\caption{Finer-grained tree selection at batch size 1. Oracle, Group, and Policy report estimated throughput gains (\%) over the best workload-specific fixed tree. Within: fraction of token acceptance variance within responses; Lag-1: correlation between consecutive verification steps.}
+\label{tab:finer}
+\end{table}
+
+\paragraph{Question-level tree selection provides limited benefits.} Table~\ref{tab:finer} shows that even an oracle selecting the fastest tree for each question achieves throughput improvements of only 1.5--7.2\% across the evaluated workloads. Most individual questions benefit by less than 5\%. This is consistent with our cost-model analysis (\S\ref{sec:cost}): throughput is relatively insensitive to moderate variations in tree shape near the optimum, limiting the benefits of question-specific tree selection.
+
+\paragraph{Workload sub-types differ in token predictability but yield marginal gains from tree selection.} Token acceptance varies considerably across sub-types. For example, \taum\ differs between coding and roleplay questions in MT-Bench (7.51 vs.\ 5.54). Nevertheless, selecting trees per sub-type or embedding cluster yields throughput improvements of at most 1.2\% on held-out questions (Group in Table~\ref{tab:finer}). Only MT-Bench's grouping significantly outperforms random groupings ($p<0.01$). These results further demonstrate that differences in token predictability do not necessarily translate into meaningful performance gains from tree selection.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/steps_examples.pdf}
+\caption{Token acceptance within responses generated using EAGLE-3's default 8\x10 tree. Token shading indicates the number of draft tokens accepted in each verification step. Underlined segments indicate steps that accept the entire drafted path.}
+\label{fig:steps}
+\end{figure*}
+
+\paragraph{Token predictability varies primarily within individual responses.} Figure~\ref{fig:steps} illustrates substantial variations in token acceptance across verification steps within individual responses. Across the six workloads, 85\% of the variance in accepted token counts occurs within responses, compared to 12\% between questions and 3\% between workloads. However, consecutive verification steps exhibit weak temporal correlation, as shown by the near-zero lag-1 correlations in Table~\ref{tab:finer}. These results suggest that step-level variations in token predictability are substantial but difficult to predict from previous verification steps.
+
+\paragraph{Step-level tree selection has substantial potential but lacks a reliable predictive signal.} Using the cost model and replaying verification steps recorded with the 12\x10 tree, we estimate that an oracle selecting the optimal depth at each verification step could improve throughput by 18--23\% over the best workload-specific fixed tree (Step-level Oracle in Table~\ref{tab:finer}). Such a policy reduces unnecessary drafting passes while preserving token acceptance. However, practical policies that select depth based on previous token acceptance or response position yield gains of at most 2.8\% (Policy in Table~\ref{tab:finer}). TALON realizes part of this potential by adjusting tree depth based on the drafter's confidence during tree construction rather than relying on previous verification steps.
+
+\noindent\textbf{Answer to Q1.} At batch size 1, selecting trees per workload, sub-type, or question provides limited performance benefits because throughput is relatively insensitive to tree shape near the optimum. Although step-level tree selection has substantially greater potential, realizing these gains requires reliable information about token predictability within each verification step.
+
+
+
+
+
+
+\subsection{System-dependent tree selection}
+\label{sec:rq2}
+
+The cost-model analysis in \S\ref{sec:cost} suggests that the optimal draft tree shape is more sensitive to verification and drafting costs than to workload characteristics. We experimentally validate this observation by varying two system-level factors: batch size, which affects verification cost, and drafter architecture, which affects drafting cost.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/batch_curve_h200.pdf}
+\caption{Speedup over plain decoding across batch sizes in SGLang (geometric mean of HumanEval and Alpaca). We compare chains of 3 and 7 draft tokens and trees with verification budgets of 16, 32, and 60 tokens.}
+\label{fig:batch}
+\end{figure}
+
+\paragraph{Higher verification costs favor smaller trees.} Figure~\ref{fig:batch} shows that the performance benefit of large draft trees decreases substantially with increasing batch size. Averaged across all six workloads, the default 60-token tree achieves speedups of 2.67\x, 1.45\x, and 0.58\x at batch sizes 1, 8, and 32, respectively. At batch size 32, all trees with verification budgets of 32 or 60 tokens perform worse than plain decoding, whereas a 3-token chain achieves a 1.81\x speedup. Selecting the draft configuration based on batch size yields up to a 3.4\x throughput improvement, whereas workload-specific selection provides gains of at most 1.7\%.
+
+This performance degradation is attributable primarily to increased verification costs rather than reduced token acceptance: \taum\ varies by at most 0.06 across batch sizes. As batch size increases, the GPU has less computational capacity available for verifying additional draft tokens. For example, verifying a 10-token sequence in vLLM takes 4.74\,ms at batch size 1 but 8.45\,ms at batch size 32, corresponding to 1.6\x the cost of a plain decoding step at batch size 32. Consequently, the benefit of generating more tokens per verification step no longer compensates for the additional verification cost.
+
+We also observe that TALON-S performs 5--8\% worse than EAGLE-3 across all evaluated batch sizes. SGLang's fixed-shape CUDA graphs prevent TALON from skipping drafting passes, eliminating its primary advantage observed in \S\ref{sec:rq1}. This further highlights the importance of drafting and verification costs in determining speculative decoding performance.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/dflash_vllm_h200.pdf}
+\caption{Comparison of EAGLE-3's sequential drafting and DFlash's parallel drafting in vLLM. (a) Drafting latency per verification step across draft lengths ($k$). (b) Best speedup over plain decoding for each workload at batch size 1, annotated with the corresponding $k$. (c) Speedup across batch sizes for different draft lengths.}
+\label{fig:dflash}
+\end{figure*}
+
+\paragraph{Lower drafting costs favor longer drafts.} Figure~\ref{fig:dflash}(a) compares the drafting latency of EAGLE-3 and DFlash. While EAGLE-3 requires an additional forward pass for each draft token, DFlash generates an entire block in a single forward pass. Consequently, EAGLE-3's drafting latency increases with draft length, whereas DFlash's remains nearly constant (1.05--1.08\,ms). At a draft length of 9, EAGLE-3's overall decoding step takes 20\% longer than DFlash's (7.35 vs.\ 6.13\,ms).
+
+The reduced drafting cost shifts the optimal draft length toward longer sequences. As shown in Figure~\ref{fig:dflash}(b), DFlash achieves its highest throughput at the largest evaluated draft length ($k=9$) across all six workloads. At batch size 1, DFlash outperforms the best EAGLE-3 configuration by 5--12\% on five workloads, while performing 3\% worse on Alpaca. These improvements are achieved despite DFlash generating the same number of or fewer tokens per verification step than EAGLE-3 at equal draft lengths. This result is consistent with our cost model: reducing drafting cost makes longer drafts beneficial even without improving token acceptance.
+
+\paragraph{The benefit of cheaper drafting diminishes at larger batch sizes.} As shown in Figure~\ref{fig:dflash}(c), DFlash's advantage decreases with increasing batch size. From batch size 1 to 32, DFlash's drafting latency increases by approximately 70\%, compared to 16--19\% for EAGLE-3. Combined with the increased verification cost of longer drafts, this shifts the optimal draft length toward shorter sequences. At batch size 32, EAGLE-3 with $k=3$ achieves a 1.88\x speedup, outperforming DFlash with $k=9$ (1.56\x).
+
+\noindent\textbf{Answer to Q2.} System-level factors, particularly verification and drafting costs, have a substantially greater impact on the optimal draft configuration than workload characteristics. Higher verification costs favor shorter drafts, whereas lower drafting costs favor longer drafts. Speculative decoding should therefore prioritize adapting draft configurations to batch size and drafter architecture rather than workload type.

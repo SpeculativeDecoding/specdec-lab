@@ -1,0 +1,14 @@
+\section{Conclusion and Future Work}
+
+We investigate how workload characteristics and system-level factors influence the optimal draft tree shape in speculative decoding. Contrary to our initial hypothesis, a single fixed tree achieves near-optimal throughput across diverse workloads at batch size 1. Selecting trees at finer granularities, such as workload sub-types or individual questions, provides only marginal performance gains. Although step-level tree selection has substantial performance potential, realizing these gains requires reliable information about token predictability during drafting.
+
+Our cost model explains these findings through the trade-off between token acceptance, verification cost, and drafting cost. Experimental results demonstrate that system-level factors have a substantially greater impact on the optimal draft configuration than workload characteristics: higher verification costs at larger batch sizes favor shorter drafts, whereas lower drafting costs enabled by parallel drafting favor longer drafts. These findings suggest that speculative decoding systems should prioritize adapting draft configurations to batch size and drafter architecture rather than workload type.
+
+We identify three directions for future work:
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{System-aware draft selection:} Extend the cost model to account for batch size, verification budget, and drafter architecture, enabling inference engines to dynamically select draft configurations based on runtime conditions.
+\item \textbf{Step-level draft adaptation:} Investigate predictive signals available during drafting, such as the drafter's confidence, to realize the estimated 18--23\% performance potential of step-level tree selection.
+\item \textbf{Broader evaluation:} Evaluate the generalizability of our findings across target models, drafter architectures, and non-greedy decoding settings ($T>0$).
+\end{itemize}
