@@ -69,8 +69,9 @@ We use Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} as the target model w
 
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{EAGLE reference code:} Evaluates static tree shapes and TALON using EAGLE3-LLaMA3.1-0.4B-Instruct as the drafter model with batch size 1.
-\item \textbf{SGLang:} Evaluates the impact of batch size (1--32) on speculative decoding performance across different tree shapes and token budgets (16, 32, and 60).
+\item \textbf{EAGLE reference code:} Evaluates static tree shapes and TALON using the official EAGLE-3 drafter \texttt{yuhuili/\allowbreak EAGLE3-\allowbreak LLaMA3.1-\allowbreak Instruct-8B} (0.4B) as the drafter model with batch size 1.
+\item \textbf{SGLang} v0.5.22 \citep{zheng2024sglang}:
+ Evaluates the impact of batch size (1--32) on speculative decoding performance across different tree shapes and token budgets (16, 32, and 60).
 \item \textbf{vLLM:} Evaluates the impact of drafting cost by comparing EAGLE-3 and DFlash across different draft lengths and batch sizes (1--32). %We measure drafting and verification latency separately using CUDA events.
 \end{itemize}
 

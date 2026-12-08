@@ -15,7 +15,7 @@
 
 \newcommand{\x}{\ensuremath{\times}}
 \newcommand{\taum}{\ensuremath{\tau}}
-\newcommand{\overleaflink}{\url{https://www.overleaf.com/project/6ac3c53887763126767d8ce3}}
+\urldef{\overleaflink}\url{https://www.overleaf.com/project/6ac3c53887763126767d8ce3/share#94a16eb6fb8498113833088009268652f43db6200b478d80}
 
 \title{Does the Draft Tree Need to Fit the Workload?\\
 Tree Shape, Drafting Cost and Batch Size in Speculative Decoding}
@@ -37,7 +37,7 @@ We explain these results by proposing a simple cost model. Near the best tree, i
 Our findings highlight the importance of carefully balancing workload characteristics and system-level costs for speculative decoding.
 
 Code and results: \url{https://github.com/SpeculativeDecoding/specdec-lab}.\footnote{Overleaf
-project: \overleaflink.}
+project: \overleaflink}
 \end{abstract}
 
 \input{1-intro}
@@ -51,7 +51,7 @@ project: \overleaflink.}
 
 Our evaluation is limited to a single target model (Llama-3.1-8B-Instruct), greedy decoding, and NVIDIA H200 GPUs. Differences in inference framework efficiency, particularly the performance of plain decoding, prevent direct comparisons of speedups across frameworks. We therefore restrict performance comparisons to the same framework.
 
-Our evaluation of TALON relies on an independent reimplementation rather than the authors' original implementation. Furthermore, most configuration sweeps and vLLM experiments were conducted once, with repeated runs exhibiting throughput variations of up to 2.2\% in vLLM. Smaller performance differences should therefore be interpreted with caution. Finally, vLLM's EAGLE-3 implementation uses chain-based rather than tree-based drafting, and numerical instability of bf16 prevents precise accuracy validation.
+Our evaluation of TALON relies on an independent reimplementation rather than the authors' original implementation. Furthermore, most configuration sweeps and vLLM experiments were conducted once, with repeated runs exhibiting throughput variations of up to 2.2\% in vLLM. Smaller performance differences should therefore be interpreted with caution. Finally, vLLM's EAGLE-3 implementation uses chain-based drafting rather than tree-based drafting.
 
 \section*{Contributions}
 

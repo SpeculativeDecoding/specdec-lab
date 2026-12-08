@@ -47,12 +47,12 @@ sent.: sentences; tok.: tokens; max: maximum token count.}
 
 \paragraph{Models and inference frameworks.}
 We use Llama-3.1-8B-Instruct \citep{grattafiori2024llama3} as the target model with greedy decoding and a maximum generation length of 1,024 tokens.
-All experiments are conducted on a single NVIDIA H200 GPU using three inference frameworks:
+All reported results come from NVIDIA H200 GPU using three inference frameworks:
 
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{EAGLE reference code:}
-Evaluates workload-dependent tree selection using EAGLE3-LLaMA3.1-0.4B-Instruct at batch size 1.
+\item \textbf{EAGLE:}
+Evaluates workload-dependent tree selection using the official EAGLE-3 drafter \texttt{yuhuili/\allowbreak EAGLE3-\allowbreak LLaMA3.1-\allowbreak Instruct-8B} (0.4B) at batch size 1.
 \item \textbf{SGLang:}
 Evaluates the impact of verification cost by varying batch size (1--32).
 \item \textbf{vLLM:}

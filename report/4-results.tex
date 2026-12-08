@@ -21,11 +21,11 @@ Summary   & 6\x10 & \textbf{1.04} & \textbf{1.04} \\
 QA        & 6\x10 & \textbf{1.05} & \textbf{1.07} \\
 \bottomrule
 \end{tabular*}
-\caption{Comparison of EAGLE-3 with default 8\x10 tree, our workload-specific tree with shape chosen from offline calibration, and TALON with adaptive tree.}
+\caption{Throughput of our per-workload tree (chosen on the 30\% calibration split) and of TALON's adaptive tree, relative to EAGLE-3's default 8\x10 tree (= 1.00), on the 70\% test split at batch size 1. EAGLE-3 itself is 3.3--4.4\x\ faster than plain decoding.}
 \label{tab:headline}
 \end{table}
 
-\paragraph{Workload-specific tree yields marginal gains.} Table~\ref{tab:headline} compares the throughput of EAGLE-3's default tree, workload-specific fixed trees (Ours), and TALON's adaptive trees. Ours chooses the same 8\x10 tree as EAGLE-3 for HumanEval, GSM8K, MT-Bench, and Alpaca; all EAGLE-3, Ours, and TALON show near identical performance for these workloads. Only Summary and QA workloads favor a shallower tree (6\x10), outperforming 4--5\% over EAGLE-3. These results suggest that a single fixed tree achieves near-optimal performance across diverse workloads, leaving limited room for workload-specific or adaptive tree selection.
+\paragraph{Workload-specific tree yields marginal gains.} Table~\ref{tab:headline} compares the throughput of EAGLE-3's default tree, workload-specific fixed trees (Ours), and TALON's adaptive trees. Ours chooses the same 8\x10 tree as EAGLE-3 for HumanEval, GSM8K, MT-Bench, and Alpaca; all EAGLE-3, Ours, and TALON show near identical performance for these workloads. Only Summary and QA workloads favor a shallower tree (6\x10), outperforming EAGLE-3 by 4--5\% (95\% CIs [1.03, 1.05] and [1.02, 1.07]; TALON [1.02, 1.05] and [1.04, 1.09]), gains that held in all three repeated runs. These results suggest that a single fixed tree achieves near-optimal performance across diverse workloads, leaving limited room for workload-specific or adaptive tree selection.
 
 \begin{table}[t]
 \centering
@@ -88,7 +88,7 @@ These results indicate that depth is more influential than width, but moderate v
 \subsection{Finer-grained tree selection}
 \label{sec:finer}
 
-Although workload-level tree selection, which chooses a tree per workload, has shown insignificant performance benefits (\S\ref{sec:rq1}--\ref{sec:cost}), we further investigate the impact as the selection granularity becomes finer:
+Although workload-level tree selection, which chooses a tree per workload, has shown small performance benefits (\S\ref{sec:rq1}--\ref{sec:cost}), we further investigate the impact as the selection granularity becomes finer:
 \begin{itemize}
 \setlength{\itemsep}{0pt}
 \item Sub-type-level: Tree per category within a workload (e.g., coding questions in MT-Bench).
@@ -120,6 +120,8 @@ QA        & +7.2 & $-$0.3 & 74\% & +0.03 & +2.8 & +23 \\
 \label{tab:finer}
 \end{table}
 
+Following the midterm feedback, we also visualize drafted sequences (Figure~\ref{fig:steps}) and test whether predictability changes by phase within a response.
+
 \paragraph{Question-level tree selection provides limited benefits.} Table~\ref{tab:finer} shows that even an oracle selecting the fastest tree for each question achieves throughput improvements of only 1.5--7.2\% across the evaluated workloads. Most individual questions benefit by less than 5\%. This is consistent with our cost-model analysis (\S\ref{sec:cost}): throughput is relatively insensitive to moderate variations in tree shape near the optimum, limiting the benefits of question-specific tree selection.
 
 \paragraph{Workload sub-types differ in token predictability but yield marginal gains from tree selection.} Token acceptance varies considerably across sub-types. For example, \taum\ differs between coding and roleplay questions in MT-Bench (7.51 vs.\ 5.54). Nevertheless, selecting trees per sub-type or embedding cluster yields throughput improvements of at most 1.2\% on held-out questions (Group in Table~\ref{tab:finer}). Only MT-Bench's grouping significantly outperforms random groupings ($p<0.01$). These results further demonstrate that differences in token predictability do not necessarily translate into meaningful performance gains from tree selection.
@@ -131,7 +133,7 @@ QA        & +7.2 & $-$0.3 & 74\% & +0.03 & +2.8 & +23 \\
 \label{fig:steps}
 \end{figure*}
 
-\paragraph{Token predictability varies primarily within individual responses.} Figure~\ref{fig:steps} illustrates substantial variations in token acceptance across verification steps within individual responses. Across the six workloads, 85\% of the variance in accepted token counts occurs within responses, compared to 12\% between questions and 3\% between workloads. However, consecutive verification steps exhibit weak temporal correlation, as shown by the near-zero lag-1 correlations in Table~\ref{tab:finer}. These results suggest that step-level variations in token predictability are substantial but difficult to predict from previous verification steps.
+\paragraph{Token predictability varies primarily within individual responses.} Figure~\ref{fig:steps} illustrates substantial variations in token acceptance across verification steps within individual responses. Across the six workloads, 85\% of the variance in accepted token counts occurs within responses, compared to 12\% between questions and 3\% between workloads. However, consecutive verification steps exhibit weak temporal correlation, as shown by the near-zero lag-1 correlations in Table~\ref{tab:finer}. These results suggest that step-level variations in token predictability are substantial but difficult to predict from previous verification steps. There is also little drift along a response: only HumanEval changes, and code is most predictable at the start, where the signature and docstring are echoed, the opposite of the ``hard planning, easy afterwards'' pattern suggested in the feedback.
 
 \paragraph{Step-level tree selection has substantial potential but lacks a reliable predictive signal.} Using the cost model and replaying verification steps recorded with the 12\x10 tree, we estimate that an oracle selecting the optimal depth at each verification step could improve throughput by 18--23\% over the best workload-specific fixed tree (Step-level Oracle in Table~\ref{tab:finer}). Such a policy reduces unnecessary drafting passes while preserving token acceptance. However, practical policies that select depth based on previous token acceptance or response position yield gains of at most 2.8\% (Policy in Table~\ref{tab:finer}). TALON realizes part of this potential by adjusting tree depth based on the drafter's confidence during tree construction rather than relying on previous verification steps.
 

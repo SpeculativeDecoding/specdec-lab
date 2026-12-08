@@ -4,7 +4,7 @@ LLMs generate one token per forward pass, and at small batch sizes each pass is 
 
 A fixed budget of tokens verified per step can be spent on a deep, narrow tree (a few long guesses) or a shallow, wide one (many short alternatives). This project was motivated by a simple idea: \textit{for different workloads that exhibit distinct characteristics, wouldn't they prefer different tree shapes?}
 
-Our proposal hypothesized that more standardized tasks, such as coding, favors deep trees, whereas more creative tasks, such as open-domain question answering, prefers wide trees. Hence, our hypothesis concluded that the shape should be selected according to the workload. Meanwhile, we also found that a recent work that reshapes the tree at every step based on the drafter's confidence \citep{liu2026talon}. Therefore, we ask two questions:
+Our proposal hypothesized that more standardized tasks, such as coding, favor deep trees, whereas more creative tasks, such as open-domain question answering, prefer wide trees. Hence, our hypothesis concluded that the shape should be selected according to the workload. Meanwhile, we also found that a recent work reshapes the tree at every step based on the drafter's confidence \citep{liu2026talon}. Therefore, we ask two questions:
 
 \begin{comment}
 \begin{itemize}
